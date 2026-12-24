@@ -28,6 +28,7 @@ app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapMetadataEndpoints();
+app.MapCertificateEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

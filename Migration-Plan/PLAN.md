@@ -155,7 +155,7 @@ the legacy public URL `/Content/IdpConfigurationSchema.json` is preserved.
 
 ## 3. Task List (sequential)
 
-**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ completed · Task07 … Task16 ⏳ pending. A task is done only when
+**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ completed · Task08 … Task16 ⏳ pending. A task is done only when
 its own test phase passes (`dotnet test new/StubIdp.slnx`).
 
 ### Task01 — Scaffold solution, projects, and test skeleton ✅
@@ -295,12 +295,24 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
   stack is accepted as a warning (Task16 documents it).
 - 📄 `Task06_MetadataFederationEndpoints.md`
 
-### Task07 — Certificate download endpoint
+### Task07 — Certificate download endpoint ✅
 - **Goal:** Minimal API `GET /Certificate` (+ named variant): `.cer` bytes, `text/plain`,
   `Content-Disposition: attachment; filename=...`, host-based file selection.
 - **Legacy sources:** `Controllers/CertificateController.cs`.
 - **Test phase:** integration — 200, disposition filename, bytes equal configured `.cer`;
   host-header switch selects legacy cert.
+- **Status:** ✅ done — build 0 errors, **157/157 unit + 54/54 integration** tests green
+  (4 new unit + 4 new integration). `Endpoints/CertificateEndpoints.cs` maps the two routes
+  (named-IdP first), exporting `X509ContentType.Cert` and returning
+  `Results.File(bytes, "text/plain", fileName)`; `Program.cs` calls
+  `app.MapCertificateEndpoints()`. `CertificateService` gained
+  `GetSigningCertificateFileName(HttpContext)` so the host→certificate selection and the legacy
+  `.cer` download name stay in one place; the name is derived from the selected `.pfx` file
+  (`Path.ChangeExtension`), reproducing `stubidp.sustainsys.com.cer` / `Kentor.AuthServices.StubIdp.cer`
+  exactly. One carry-over recorded in the task file: the legacy `Kentor.AuthServices.StubIdp.cer`
+  file is PEM-encoded while `stubidp.sustainsys.com.cer` is DER, so the Kentor host now returns
+  DER instead of legacy PEM text (the public key is unchanged) — per the task's explicit
+  `Export(X509ContentType.Cert)` instruction.
 - 📄 `Task07_CertificateEndpoint.md`
 
 ### Task08 — `Manage/CurrentConfiguration` JSON endpoint (ETag/304 + compression)
@@ -500,7 +512,8 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
    - ✅ **Task04** — SAML bridges: `HttpRequestData` + `CommandResult` → `IResult`; 159 tests green.
    - ✅ **Task05** — models + metadata service (assertion, logout, discovery, manage, metadata); 187 tests green.
    - ✅ **Task06** — Metadata & Federation endpoints; 203 tests green.
-   - ⏭ **Task07 is next** — Certificate download endpoint.
+   - ✅ **Task07** — Certificate download endpoint; 211 tests green.
+   - ⏭ **Task08 is next** — `Manage/CurrentConfiguration` JSON endpoint (ETag/304 + compression).
    - ⏳ Task08 … Task16.
 5. When a task is finished, record its outcome in the task file (status + as-built notes +
    carry-over items), tick it off in §3, and move the "next" marker above.

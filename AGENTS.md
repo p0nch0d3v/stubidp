@@ -28,7 +28,8 @@ done only when its test phase passes.
 | Task04 — SAML bridges (`HttpRequestData` + `CommandResult` → `IResult`) | ✅ done (build 0 errors, 125/125 unit + 34/34 integration tests) |
 | Task05 — Models port (assertion, logout, discovery, manage) + `MetadataService` | ✅ done (build 0 errors, 153/153 unit + 34/34 integration tests) |
 | Task06 — Metadata & Federation endpoints (8 routes, signed XML, exact content types) | ✅ done (build 0 errors, 153/153 unit + 50/50 integration tests) |
-| Task07 … Task16 | ⏳ pending |
+| Task07 — Certificate download endpoint (`/Certificate`, host-based DER export) | ✅ done (build 0 errors, 157/157 unit + 54/54 integration tests) |
+| Task08 … Task16 | ⏳ pending |
 
 `new/` is scaffolded and green: `new/StubIdp.slnx` with the Blazor Web App and both test
 projects. Known carry-over items from Task01:

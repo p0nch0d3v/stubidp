@@ -146,6 +146,27 @@ public class CertificateServiceTests
     }
 
     /// <summary>
+    /// Verifies that the legacy download file name tracks the selected certificate: the legacy
+    /// host uses <c>Kentor.AuthServices.StubIdp.cer</c> and every other host uses
+    /// <c>stubidp.sustainsys.com.cer</c>.
+    /// </summary>
+    /// <param name="host">The request host.</param>
+    /// <param name="expectedFileName">The expected <c>.cer</c> download file name.</param>
+    [Theory]
+    [InlineData("localhost", "stubidp.sustainsys.com.cer")]
+    [InlineData("stubidp.sustainsys.com", "stubidp.sustainsys.com.cer")]
+    [InlineData("stubidp.kentor.se", "Kentor.AuthServices.StubIdp.cer")]
+    [InlineData("STUBIDP.KENTOR.SE", "Kentor.AuthServices.StubIdp.cer")]
+    public void File_name_tracks_the_selected_certificate(string host, string expectedFileName)
+    {
+        var service = CreateService();
+
+        var fileName = service.GetSigningCertificateFileName(CreateContext(host));
+
+        Assert.Equal(expectedFileName, fileName);
+    }
+
+    /// <summary>
     /// Verifies the null-argument guards on the public methods.
     /// </summary>
     [Fact]
@@ -155,6 +176,7 @@ public class CertificateServiceTests
 
         Assert.Throws<ArgumentNullException>(() => service.GetSigningCertificate(null!));
         Assert.Throws<ArgumentNullException>(() => service.GetSigningKeyDescriptor(null!));
+        Assert.Throws<ArgumentNullException>(() => service.GetSigningCertificateFileName(null!));
     }
 
     /// <summary>

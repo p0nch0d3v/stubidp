@@ -82,6 +82,23 @@ public class CertificateService
         return Select(context).KeyDescriptor;
     }
 
+    /// <summary>
+    /// Gets the legacy download file name of the certificate selected for the request described
+    /// by <paramref name="context"/>. The name is the public <c>.cer</c> file name matching the
+    /// selected certificate's configured <c>.pfx</c> file, e.g.
+    /// <c>stubidp.sustainsys.com.cer</c> or <c>Kentor.AuthServices.StubIdp.cer</c>.
+    /// </summary>
+    /// <param name="context">The current HTTP context.</param>
+    /// <returns>The <c>.cer</c> download file name for the selected certificate.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="context"/> is
+    /// <see langword="null"/>.</exception>
+    public string GetSigningCertificateFileName(HttpContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return Select(context).FileName;
+    }
+
     private LoadedCertificate Select(HttpContext context)
     {
         if (legacyKentorHostName is not null
@@ -125,7 +142,10 @@ public class CertificateService
                 key,
                 path);
 
-            return new LoadedCertificate(certificate, CreateKeyDescriptor(certificate));
+            return new LoadedCertificate(
+                certificate,
+                CreateKeyDescriptor(certificate),
+                Path.ChangeExtension(Path.GetFileName(path), ".cer"));
         }
         catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException)
         {
@@ -144,5 +164,8 @@ public class CertificateService
         return keyDescriptor;
     }
 
-    private sealed record LoadedCertificate(X509Certificate2 Certificate, KeyDescriptor KeyDescriptor);
+    private sealed record LoadedCertificate(
+        X509Certificate2 Certificate,
+        KeyDescriptor KeyDescriptor,
+        string FileName);
 }
