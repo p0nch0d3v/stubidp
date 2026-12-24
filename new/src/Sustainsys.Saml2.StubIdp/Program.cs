@@ -1,5 +1,6 @@
 using Sustainsys.Saml2.StubIdp.Components;
 using Sustainsys.Saml2.StubIdp.Configuration;
+using Sustainsys.Saml2.StubIdp.Endpoints;
 using Sustainsys.Saml2.StubIdp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,6 +27,7 @@ app.UseHttpsRedirection();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+app.MapMetadataEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

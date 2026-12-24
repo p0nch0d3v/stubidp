@@ -155,7 +155,7 @@ the legacy public URL `/Content/IdpConfigurationSchema.json` is preserved.
 
 ## 3. Task List (sequential)
 
-**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ completed · Task06 … Task16 ⏳ pending. A task is done only when
+**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ completed · Task07 … Task16 ⏳ pending. A task is done only when
 its own test phase passes (`dotnet test new/StubIdp.slnx`).
 
 ### Task01 — Scaffold solution, projects, and test skeleton ✅
@@ -277,7 +277,7 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
   Carry-overs for Tasks 06/11/12/13 recorded in the task file.
 - 📄 `Task05_ModelsPort.md`
 
-### Task06 — Metadata & Federation endpoints
+### Task06 — Metadata & Federation endpoints ✅
 - **Goal:** Minimal API: `GET /Metadata`, `/Metadata/BrowserFriendly`, `/Federation`,
   `/Federation/BrowserFriendly` **plus named-GUID variants**; signed with
   `SignedXml.XmlDsigRSASHA256Url`; exact content types `application/samlmetadata+xml` / `text/xml`;
@@ -285,6 +285,14 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
 - **Legacy sources:** `Controllers/MetadataController.cs`, `Controllers/FederationController.cs`.
 - **Test phase:** integration — 200, content types, well-formed signed XML, `entityID` contains
   GUID on named route, `CacheDuration`/`validUntil` present (IdP) vs federation name present.
+- **Status:** ✅ done — build 0 errors, **153/153 unit + 50/50 integration** tests green
+  (16 new). `Endpoints/MetadataEndpoints.cs` maps the eight routes (named-IdP routes first),
+  signing via the exact legacy `ToXmlString(certificate, SignedXml.XmlDsigRSASHA256Url)` call
+  and returning `Results.Text(xml, contentType, Encoding.UTF8)`; `Program.cs` calls
+  `app.MapMetadataEndpoints()` before `MapRazorComponents`. The GUID segment flows into entity
+  IDs/locations through the Task03 URL resolver. One observation recorded in the task file:
+  the transitive NU1903 `Microsoft.Extensions.Validation` 10.0.10 advisory from the pinned test
+  stack is accepted as a warning (Task16 documents it).
 - 📄 `Task06_MetadataFederationEndpoints.md`
 
 ### Task07 — Certificate download endpoint
@@ -491,7 +499,8 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
    - ✅ **Task03** — core services: certificate, URL resolution, tenant store; 105 tests green.
    - ✅ **Task04** — SAML bridges: `HttpRequestData` + `CommandResult` → `IResult`; 159 tests green.
    - ✅ **Task05** — models + metadata service (assertion, logout, discovery, manage, metadata); 187 tests green.
-   - ⏭ **Task06 is next** — Metadata & Federation endpoints.
-   - ⏳ Task07 … Task16.
+   - ✅ **Task06** — Metadata & Federation endpoints; 203 tests green.
+   - ⏭ **Task07 is next** — Certificate download endpoint.
+   - ⏳ Task08 … Task16.
 5. When a task is finished, record its outcome in the task file (status + as-built notes +
    carry-over items), tick it off in §3, and move the "next" marker above.
