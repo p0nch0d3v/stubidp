@@ -73,11 +73,11 @@ Key decisions:
 |---|---|---|---|
 | 01 | ✅ Scaffold solution | 09 | ArtifactResolve endpoint |
 | 02 | ✅ Configuration & data files | 10 | Layout & static assets |
-| 03 | ⏭ Core services | 11 | Home page & SSO endpoint |
-| 04 | SAML protocol bridges | 12 | Logout flow |
-| 05 | Models port | 13 | DiscoveryService |
-| 06 | Metadata / federation endpoints | 14 | Manage tenant page |
-| 07 | Certificate endpoint | 15 | Route compatibility & E2E |
+| 03 | ✅Core services | 11 | Home page & SSO endpoint |
+| 04 | ✅SAML protocol bridges | 12 | Logout flow |
+| 05 | ✅Models port | 13 | DiscoveryService |
+| 06 | ✅Metadata / federation endpoints | 14 | Manage tenant page |
+| 07 | ✅Certificate endpoint | 15 | Route compatibility & E2E |
 | 08 | CurrentConfiguration endpoint | 16 | Final cleanup & docs |
 
 ## Development
