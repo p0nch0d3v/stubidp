@@ -1,0 +1,56 @@
+@inject StubIdpUrlResolver Resolver
+
+@*
+    Port of legacy/Sustainsys.Saml2.StubIdp/Views/Shared/_About.cshtml (Task10).
+    MVC Html.ActionLink calls become plain links rooted at the URL resolver's root
+    path, which reflects the ambient tenant GUID segment on named-IdP routes.
+*@
+
+<div class="col-lg-4 card">
+    <h2>About</h2>
+    <div class="contents">
+        <p>
+            The Stub Idp is part of the <a href="https://github.com/Sustainsys/Saml2">
+                Sustainsys.Saml2
+            </a> open source package for ASP.NET.
+        </p>
+        <p>
+            The SAML messages sent by the Stub Idp will be signed with
+            <a href="@CertificateUrl">this certificate</a>.
+            To validate the responses you need to download it and configure your
+            service provider to trust it.
+        </p>
+        <div class="panel panel-warning">
+            <div class="panel-heading">
+                Warning
+            </div>
+            <div class="panel-body">
+                Never trust the stub idp certificate in a production environment as it will
+                allow anyone to sign in to your application as whatever user they choose.
+            </div>
+        </div>
+        <MetadataLinks />
+        <p>
+            The stub idp also features
+            <a href="@LogoutUrl">single logout support</a>.
+        </p>
+    </div>
+</div>
+
+@code {
+    /// <summary>
+    /// The root path of the current request (including the tenant GUID segment on
+    /// named-IdP routes), used to root the certificate and logout links.
+    /// </summary>
+    private string RootPath => Resolver.RootUrl.PathAndQuery;
+
+    /// <summary>
+    /// The certificate download link (legacy <c>Html.ActionLink("this certificate", "Index", "Certificate")</c>).
+    /// </summary>
+    private string CertificateUrl => RootPath + "Certificate";
+
+    /// <summary>
+    /// The single logout link (legacy <c>Html.ActionLink("single logout support", "Index", "Logout")</c>).
+    /// </summary>
+    private string LogoutUrl => RootPath + "Logout";
+}

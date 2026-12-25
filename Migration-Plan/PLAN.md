@@ -155,7 +155,7 @@ the legacy public URL `/Content/IdpConfigurationSchema.json` is preserved.
 
 ## 3. Task List (sequential)
 
-**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ · Task09 ✅ completed · Task10 … Task16 ⏳ pending. A task is done only when
+**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ · Task09 ✅ · Task10 ✅ completed · Task11 … Task16 ⏳ pending. A task is done only when
 its own test phase passes (`dotnet test new/StubIdp.slnx`).
 
 ### Task01 — Scaffold solution, projects, and test skeleton ✅
@@ -363,7 +363,7 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
   recorded in the task file.
 - 📄 `Task09_ArtifactResolveEndpoint.md`
 
-### Task10 — Layout, shared components, and static assets
+### Task10 — Layout, shared components, and static assets ✅
 - **Goal:** Port `_Layout.cshtml` → `MainLayout.razor`/`App.razor` (navbar, dropdowns incl.
   tenant-aware links, page heading, GA snippet decision — keep, configurable); `_About.cshtml` →
   `AboutCard.razor`, `_MetadataLink.cshtml` → `MetadataLinks.razor`; `Site.less` →
@@ -375,6 +375,20 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
 - **Test phase:** bUnit — navbar links (tenant menu only with `idpId`), about card renders metadata
   links with resolved URLs; integration — `/css/site.css`, `/lib/normalize/normalize.css`,
   `/Sustainsys.png` → 200 with correct content types.
+- **Status:** ✅ done — build 0 errors, **184/184 unit + 72/72 integration** tests green
+  (16 new unit + 5 new integration). `MainLayout` ports the navbar with an `IdpId` parameter +
+  cascaded-`RouteData` fallback (legacy ambient route values), the conditional tenant menu, the
+  `ViewBag.Title` heading (Title parameter / `page-heading` section outlet) and the GA snippet
+  gated on the new `StubIdp:GoogleAnalyticsEnabled` option (default true). `AboutCard`/`MetadataLinks`
+  resolve links through the scoped `StubIdpUrlResolver` (static-SSR only). `Site.less` fully
+  converted to `wwwroot/css/site.css`; `Sustainsys.png` copied byte-identically; `site.js` carries
+  the vanilla show/hide + remember-user helpers plus owner-approved navbar dropdown/collapse
+  toggles replacing Bootstrap 3's jQuery plugin. LibMan: root `libman.json` (cdnjs
+  `normalize@3.0.2`, byte-identical to the legacy file) + `.config/dotnet-tools.json`
+  (`Microsoft.Web.LibraryManager.Cli` 3.0.114); restored files committed. No footer (legacy has
+  none — owner-confirmed). bUnit 2.11.3 uses `BunitContext`/`Render<T>` (the sketch's
+  `TestContext`/`RenderComponent` names are obsolete). Carry-overs for Tasks 11–16 recorded in
+  the task file.
 - 📄 `Task10_LayoutAndStaticAssets.md`
 
 ### Task11 — Home page + SSO protocol endpoint (the core flow)
@@ -541,7 +555,8 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
    - ✅ **Task07** — Certificate download endpoint; 211 tests green.
    - ✅ **Task08** — `Manage/CurrentConfiguration` JSON endpoint (ETag/304 + compression); 223 tests green.
    - ✅ **Task09** — ArtifactResolve SOAP endpoint; 235 tests green.
-   - ⏭ **Task10 is next** — Layout, shared components, and static assets.
-   - ⏳ Task10 … Task16.
+   - ✅ **Task10** — Layout, shared components, and static assets; 256 tests green.
+   - ⏭ **Task11 is next** — Home page + SSO protocol endpoint (the core flow).
+   - ⏳ Task11 … Task16.
 5. When a task is finished, record its outcome in the task file (status + as-built notes +
    carry-over items), tick it off in §3, and move the "next" marker above.

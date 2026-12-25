@@ -1,23 +1,148 @@
 ﻿@inherits LayoutComponentBase
+@inject IOptions<StubIdpOptions> StubIdpOptions
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
+@*
+    Port of legacy/Sustainsys.Saml2.StubIdp/Views/Shared/_Layout.cshtml (Task10).
+    The navbar markup, link texts and dropdown structure are preserved; MVC
+    Html.ActionLink calls become plain links whose tenant GUID prefix reflects the
+    ambient idpId (legacy ambient route values). The jQuery-dependent Bootstrap 3
+    scripts are replaced by the vanilla toggles in wwwroot/js/site.js. The legacy
+    layout has no footer, so none is rendered.
+*@
+
+<div class="nav navbar navbar-sustainsys navbar-fixed-top">
+    <div class="navbar-header">
+        <button type="button" class="navbar-toggle pull-left" data-toggle="collapse" data-target=".navbar-collapse">
+            <span class="sr-only">Toggle navigation</span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+        </button>
+        <a href="https://sustainsys.com">
+            <div class="navbar-right pull-right"></div>
+        </a>
     </div>
-
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
-
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
+    <div class="navbar-collapse collapse">
+        <ul class="nav navbar-nav">
+            <li><a href="/">Home</a></li>
+            <li class="dropdown">
+                <a class="dropdown-toggle" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    Metadata<span class="caret"></span>
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a href="@TenantPrefix/Metadata/BrowserFriendly">Single Idp</a></li>
+                    <li><a href="@TenantPrefix/Federation/BrowserFriendly">Federation</a></li>
+                </ul>
+            </li>
+            <li class="dropdown">
+                <a class="dropdown-toggle" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    Tenant<span class="caret"></span>
+                </a>
+                <ul class="dropdown-menu">
+                    @if (EffectiveIdpId is Guid idpId)
+                    {
+                        <li><a class="dropdown-item" href="@($"/{idpId:D}/")">Home</a></li>
+                        <li><a class="dropdown-item" href="@($"/{idpId:D}/Manage")">Manage</a></li>
+                    }
+                    <li><a href="@($"/{Guid.NewGuid():D}/Manage")">Create New</a></li>
+                </ul>
+            </li>
+            <li class="dropdown">
+                <a class="dropdown-toggle" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    Services<span class="caret"></span>
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a href="@TenantPrefix/">Single Sign On</a></li>
+                    <li><a href="@TenantPrefix/Logout">Single Logout</a></li>
+                    <li><a href="@TenantPrefix/DiscoveryService">Discovery Service</a></li>
+                </ul>
+            </li>
+        </ul>
+    </div>
+    @if (!string.IsNullOrEmpty(Title))
+    {
+        <div class="page-heading">@Title</div>
+    }
+    else
+    {
+        @* Legacy ViewBag.Title supplied by the page: pages provide
+           <SectionContent SectionName="page-heading"><div class="page-heading">…</div></SectionContent>.
+           Nothing renders when no title is supplied (legacy Home sets none). *@
+        <SectionOutlet SectionName="page-heading" />
+    }
 </div>
+@Body
+@if (StubIdpOptions.Value.GoogleAnalyticsEnabled)
+{
+    <script>
+        (function (i, s, o, g, r, a, m) {
+            i['GoogleAnalyticsObject'] = r; i[r] = i[r] || function () {
+                (i[r].q = i[r].q || []).push(arguments)
+            }, i[r].l = 1 * new Date(); a = s.createElement(o),
+            m = s.getElementsByTagName(o)[0]; a.async = 1; a.src = g; m.parentNode.insertBefore(a, m)
+        })(window, document, 'script', '//www.google-analytics.com/analytics.js', 'ga');
+
+        ga('create', 'UA-46788957-1', 'auto');
+        ga('send', 'pageview');
+
+    </script>
+}
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    /// <summary>
+    /// The tenant GUID whose named-IdP links the navbar renders. When not supplied
+    /// explicitly, the layout falls back to the <c>idpId</c> route value of the current
+    /// page (the legacy ambient <c>ViewContext.RouteData.Values["idpId"]</c>).
+    /// </summary>
+    [Parameter]
+    public Guid? IdpId { get; set; }
+
+    /// <summary>
+    /// The page heading rendered in the navbar (legacy <c>ViewBag.Title</c>). When null or
+    /// empty, a <c>page-heading</c> section outlet is rendered instead so pages can supply
+    /// the heading via <c>SectionContent</c>; with neither, no heading is rendered.
+    /// </summary>
+    [Parameter]
+    public string? Title { get; set; }
+
+    /// <summary>
+    /// The route data of the current page, cascaded by the router's layout view.
+    /// </summary>
+    [CascadingParameter]
+    private RouteData? RouteData { get; set; }
+
+    /// <summary>
+    /// The effective tenant GUID: the explicit <see cref="IdpId"/> parameter, or the
+    /// <c>idpId</c> route value when the current page is on a named-IdP route.
+    /// </summary>
+    private Guid? EffectiveIdpId
+    {
+        get
+        {
+            if (IdpId is not null)
+            {
+                return IdpId;
+            }
+
+            if (RouteData?.RouteValues.TryGetValue("idpId", out var value) == true
+                && Guid.TryParse(value?.ToString(), out var parsed))
+            {
+                return parsed;
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The leading URL segment shared by the tenant-aware navbar links: empty on the
+    /// default routes, <c>/{guid}</c> on named-IdP routes (legacy ambient route values).
+    /// </summary>
+    private string TenantPrefix => EffectiveIdpId is Guid id ? $"/{id:D}" : string.Empty;
+}

@@ -1,0 +1,55 @@
+@inject StubIdpUrlResolver Resolver
+
+@*
+    Port of legacy/Sustainsys.Saml2.StubIdp/Views/Shared/_MetadataLink.cshtml (Task10).
+    The first link's text is the resolver's metadata URL path and query, exactly as
+    the legacy partial; the hrefs are the plain action paths rooted at the resolver's
+    root path, which reflects the ambient tenant GUID segment on named-IdP routes.
+*@
+
+<p>
+    Metadata for the Stub Idp is available at <a href="@MetadataUrl">@MetadataUrl</a> or in a
+    <a href="@MetadataBrowserFriendlyUrl">browser friendly version</a> version (with a content type
+    that makes the browser display the entire XML). There is also
+    <a href="@FederationUrl">federation metadata</a>, with this idp as the only federation member
+    available (<a href="@FederationBrowserFriendlyUrl">browser friendly version</a>).
+</p>
+
+<p>
+    The Stub idp contains a <a href="@DiscoveryServiceUrl">stub idp discovery service</a> that
+    can be used when testing federations.
+</p>
+
+@code {
+    /// <summary>
+    /// The root path of the current request (including the tenant GUID segment on
+    /// named-IdP routes), used to root the metadata, federation and discovery links.
+    /// </summary>
+    private string RootPath => Resolver.RootUrl.PathAndQuery;
+
+    /// <summary>
+    /// The metadata URL path and query, used both as the first link's text and its href
+    /// (legacy <c>Html.ActionLink(UrlResolver.MetadataUrl.PathAndQuery, "Index", "Metadata")</c>).
+    /// </summary>
+    private string MetadataUrl => Resolver.MetadataUrl.PathAndQuery;
+
+    /// <summary>
+    /// The browser-friendly metadata link (legacy <c>Html.ActionLink("browser friendly version", "BrowserFriendly", "Metadata")</c>).
+    /// </summary>
+    private string MetadataBrowserFriendlyUrl => RootPath + "Metadata/BrowserFriendly";
+
+    /// <summary>
+    /// The federation metadata link (legacy <c>Html.ActionLink("federation metadata", "Index", "Federation")</c>).
+    /// </summary>
+    private string FederationUrl => RootPath + "Federation";
+
+    /// <summary>
+    /// The browser-friendly federation metadata link (legacy <c>Html.ActionLink("browser friendly version", "BrowserFriendly", "Federation")</c>).
+    /// </summary>
+    private string FederationBrowserFriendlyUrl => RootPath + "Federation/BrowserFriendly";
+
+    /// <summary>
+    /// The discovery service link (legacy <c>Html.ActionLink("stub idp discovery service", "Index", "DiscoveryService")</c>).
+    /// </summary>
+    private string DiscoveryServiceUrl => RootPath + "DiscoveryService";
+}

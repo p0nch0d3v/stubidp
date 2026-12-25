@@ -39,4 +39,12 @@ public class StubIdpOptions
     /// Gets or sets the signing certificates available to the application.
     /// </summary>
     public CertificatesOptions Certificates { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the Google Analytics snippet carried over from
+    /// the legacy layout (<c>Views/Shared/_Layout.cshtml</c>, tracking ID <c>UA-46788957-1</c>)
+    /// is rendered. Enabled by default for legacy parity; set to <see langword="false"/> in
+    /// configuration to opt out (Task10).
+    /// </summary>
+    public bool GoogleAnalyticsEnabled { get; set; } = true;
 }

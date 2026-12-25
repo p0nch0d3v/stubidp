@@ -17,8 +17,8 @@ application as a **.NET 10 Blazor Web App**, executed task-by-task from the spec
 |---|---|
 | `legacy/` | ✅ Forked and frozen as read-only reference (do not modify) |
 | `Migration-Plan/` | ✅ Complete — `PLAN.md` + `Task01` … `Task16`, each with its own test phase |
-| `new/` | 🚧 Target solution — under migration; builds and tests green (235 tests) |
-| Task progress | ✅ `Task01`–`Task09` (scaffold → ArtifactResolve endpoint) · ⏭ `Task10` (Layout & static assets) is next · ⏳ `Task11`–`Task16` |
+| `new/` | 🚧 Target solution — under migration; builds and tests green (256 tests) |
+| Task progress | ✅ `Task01`–`Task10` (scaffold → layout & static assets) · ⏭ `Task11` (Home page & SSO endpoint) is next · ⏳ `Task12`–`Task16` |
 
 Tasks run sequentially (`Task01` → `Task16`); a task is done only when its test phase passes
 (`dotnet test new/StubIdp.slnx`).
@@ -35,8 +35,11 @@ new/              # TARGET: the migrated .NET 10 solution (created by Task01)
   StubIdp.slnx
   src/Sustainsys.Saml2.StubIdp/             # Blazor Web App (net10.0)
     Configuration/                          # StubIdpOptions + validation (Task02)
+    Components/                             # App host, MainLayout, shared AboutCard/MetadataLinks (Task10)
     App_Data/                               # tenant JSON + signing certificates (data files)
     wwwroot/Content/                        # IdpConfigurationSchema.json (served, legacy URL)
+    wwwroot/{css,js}/                       # site.css (Site.less port) + vanilla site.js (Task10)
+    wwwroot/lib/normalize/                  # normalize.css 3.0.2 via LibMan (Task10)
   tests/Sustainsys.Saml2.StubIdp.Tests/     # xUnit + Moq + bUnit (unit/component)
   tests/Sustainsys.Saml2.StubIdp.IntegrationTests/  # xUnit + WebApplicationFactory
 Migration-Plan/   # migration specification: PLAN.md + Task01..Task16
@@ -72,7 +75,7 @@ Key decisions:
 | # | Task | # | Task |
 |---|---|---|---|
 | 01 | ✅ Scaffold solution | 09 | ✅ ArtifactResolve endpoint |
-| 02 | ✅ Configuration & data files | 10 | Layout & static assets |
+| 02 | ✅ Configuration & data files | 10 | ✅ Layout & static assets |
 | 03 | ✅Core services | 11 | Home page & SSO endpoint |
 | 04 | ✅SAML protocol bridges | 12 | Logout flow |
 | 05 | ✅Models port | 13 | DiscoveryService |
@@ -116,6 +119,7 @@ Settings live in the `StubIdp` section of
 | `DefaultAcsUrl` | `https://sp.example.com/SAML2/Acs` | `appSettings:defaultAcsUrl` |
 | `DefaultNameId` | `JohnDoe` | `appSettings:defaultNameId` |
 | `DataPath` | `App_Data` | `Server.MapPath("~/App_Data")` |
+| `GoogleAnalyticsEnabled` | `true` | legacy layout GA snippet (kept, now configurable — Task10) |
 | `Certificates:Default:File` | `App_Data/stubidp.sustainsys.com.pfx` | `CertificateHelper` |
 | `Certificates:LegacyKentor:File` + `:HostName` | `App_Data/Kentor.AuthServices.StubIdp.pfx`, `stubidp.kentor.se` | `CertificateHelper` host switch |
 

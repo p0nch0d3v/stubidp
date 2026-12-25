@@ -31,7 +31,8 @@ done only when its test phase passes.
 | Task07 — Certificate download endpoint (`/Certificate`, host-based DER export) | ✅ done (build 0 errors, 157/157 unit + 54/54 integration tests) |
 | Task08 — CurrentConfiguration JSON endpoint (`/Manage/CurrentConfiguration`, ETag/304 + gzip/deflate) | ✅ done (build 0 errors, 160/160 unit + 63/63 integration tests) |
 | Task09 — ArtifactResolve SOAP endpoint (signed ArtifactResponse, `text/html; charset=utf-8`) | ✅ done (build 0 errors, 168/168 unit + 67/67 integration tests) |
-| Task10 … Task16 | ⏳ pending |
+| Task10 — Layout, shared components, static assets (`MainLayout`/`AboutCard`/`MetadataLinks`, `site.css`/`site.js`, LibMan normalize.css) | ✅ done (build 0 errors, 184/184 unit + 72/72 integration tests) |
+| Task11 … Task16 | ⏳ pending |
 
 `new/` is scaffolded and green: `new/StubIdp.slnx` with the Blazor Web App and both test
 projects. Known carry-over items from Task01:
@@ -145,7 +146,7 @@ All from the repository root:
 dotnet build new/StubIdp.slnx
 dotnet test new/StubIdp.slnx          # full suite; each task's gate
 dotnet restore new/StubIdp.slnx
-dotnet tool restore && dotnet tool run libman restore   # LibMan (Task16 clean setup)
+dotnet tool restore && dotnet tool run libman restore   # LibMan (Task10 manifest; build wiring in Task16)
 dotnet run --project new/src/Sustainsys.Saml2.StubIdp
 ```
 
@@ -155,7 +156,9 @@ build only (`make devcontainer`).
 ## Testing strategy
 
 - **Unit/component** (`new/tests/...Tests/`): xUnit + Moq; bUnit for Blazor components
-  (`RenderComponent<T>`, event dispatch, `EditForm` validation). Mirror production namespaces.
+  (bUnit 2.11.3 API: `BunitContext`, `Render<T>`, event dispatch, `EditForm` validation —
+  `TestContext`/`RenderComponent` are obsolete; services lock after the first render, so
+  register everything before rendering). Mirror production namespaces.
 - **Integration** (`new/tests/...IntegrationTests/`): `WebApplicationFactory<Program>` +
   `HttpClient`; assert status codes, content types, ETag/304, redirect `Location`, and the full
   default + named-GUID route matrix. `Program` is made test-visible via
