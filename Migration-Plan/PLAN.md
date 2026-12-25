@@ -155,7 +155,7 @@ the legacy public URL `/Content/IdpConfigurationSchema.json` is preserved.
 
 ## 3. Task List (sequential)
 
-**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ completed · Task08 … Task16 ⏳ pending. A task is done only when
+**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ completed · Task09 … Task16 ⏳ pending. A task is done only when
 its own test phase passes (`dotnet test new/StubIdp.slnx`).
 
 ### Task01 — Scaffold solution, projects, and test skeleton ✅
@@ -315,7 +315,7 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
   `Export(X509ContentType.Cert)` instruction.
 - 📄 `Task07_CertificateEndpoint.md`
 
-### Task08 — `Manage/CurrentConfiguration` JSON endpoint (ETag/304 + compression)
+### Task08 — `Manage/CurrentConfiguration` JSON endpoint (ETag/304 + compression) ✅
 - **Goal:** Response Compression middleware (gzip/deflate, replaces `CompressAttribute`);
   Minimal API `GET /Manage/CurrentConfiguration` (+ named): tenant JSON `application/json`,
   `ETag` header, `If-None-Match` → 304, `Cache-Control: private`-equivalent, 500 when no config
@@ -324,6 +324,20 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
   `CompressAttribute.cs`, `BaseController.TestETag`.
 - **Test phase:** integration — 200 + ETag + body; matching `If-None-Match` → 304 + empty body;
   `Accept-Encoding: gzip` → compressed; unknown tenant → 500.
+- **Status:** ✅ done — build 0 errors, **160/160 unit + 63/63 integration** tests green
+  (3 new unit + 9 new integration). `Endpoints/CurrentConfigurationEndpoints.cs` maps the two
+  routes (named-IdP first; default route → `store.DefaultTenantId`), emits one quoted ETag
+  value (the store's uppercase MD5) for both the response header and the exact
+  `If-None-Match` comparison, returns 304 before any header/body output, sets
+  `Cache-Control: private`, and returns the exact tenant JSON via
+  `Results.Text(json, "application/json", Encoding.UTF8)`; missing config → 500 with the
+  legacy reason phrase via `IHttpResponseFeature`. `Program.cs` registers
+  `AddResponseCompression` (`EnableForHttps = true`, gzip + deflate providers) and calls
+  `UseResponseCompression()` before the endpoints. Notable as-built fact: the built-in
+  `DeflateCompressionProvider` was **removed from the ASP.NET Core 10 shared framework**, so
+  a minimal in-project `Services/DeflateCompressionProvider.cs` (`ICompressionProvider` over
+  `DeflateStream`, no new package) preserves the task's gzip/deflate set. Carry-overs for
+  Tasks 11/14/15/16 recorded in the task file.
 - 📄 `Task08_CurrentConfigurationEndpoint.md`
 
 ### Task09 — ArtifactResolve SOAP endpoint
@@ -513,7 +527,8 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
    - ✅ **Task05** — models + metadata service (assertion, logout, discovery, manage, metadata); 187 tests green.
    - ✅ **Task06** — Metadata & Federation endpoints; 203 tests green.
    - ✅ **Task07** — Certificate download endpoint; 211 tests green.
-   - ⏭ **Task08 is next** — `Manage/CurrentConfiguration` JSON endpoint (ETag/304 + compression).
-   - ⏳ Task08 … Task16.
+   - ✅ **Task08** — `Manage/CurrentConfiguration` JSON endpoint (ETag/304 + compression); 223 tests green.
+   - ⏭ **Task09 is next** — ArtifactResolve SOAP endpoint.
+   - ⏳ Task09 … Task16.
 5. When a task is finished, record its outcome in the task file (status + as-built notes +
    carry-over items), tick it off in §3, and move the "next" marker above.

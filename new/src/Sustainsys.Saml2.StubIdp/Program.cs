@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.ResponseCompression;
 using Sustainsys.Saml2.StubIdp.Components;
 using Sustainsys.Saml2.StubIdp.Configuration;
 using Sustainsys.Saml2.StubIdp.Endpoints;
@@ -8,6 +9,17 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddStubIdpOptions(builder.Configuration);
 builder.Services.AddStubIdpCoreServices();
+
+// Replaces the legacy CompressAttribute (Task08): gzip/deflate response compression for
+// negotiated Accept-Encoding requests, including HTTPS. The default MIME types already
+// cover application/json. The built-in DeflateCompressionProvider was removed from the
+// ASP.NET Core 10 shared framework, so the in-project port is registered instead.
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<GzipCompressionProvider>();
+    options.Providers.Add<DeflateCompressionProvider>();
+});
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
@@ -24,11 +36,15 @@ if (!app.Environment.IsDevelopment())
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 
+// Must run before the endpoints so it can wrap the response body (Task08).
+app.UseResponseCompression();
+
 app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapMetadataEndpoints();
 app.MapCertificateEndpoints();
+app.MapCurrentConfigurationEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

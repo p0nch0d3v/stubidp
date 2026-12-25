@@ -17,8 +17,8 @@ application as a **.NET 10 Blazor Web App**, executed task-by-task from the spec
 |---|---|
 | `legacy/` | ✅ Forked and frozen as read-only reference (do not modify) |
 | `Migration-Plan/` | ✅ Complete — `PLAN.md` + `Task01` … `Task16`, each with its own test phase |
-| `new/` | 🚧 Target solution — scaffolded and configured; builds and tests green (39 tests) |
-| Task progress | ✅ `Task01` (scaffold) · ✅ `Task02` (configuration & data files) · ⏭ `Task03` (core services) is next · ⏳ `Task04`–`Task16` |
+| `new/` | 🚧 Target solution — under migration; builds and tests green (223 tests) |
+| Task progress | ✅ `Task01`–`Task08` (scaffold → CurrentConfiguration endpoint) · ⏭ `Task09` (ArtifactResolve) is next · ⏳ `Task10`–`Task16` |
 
 Tasks run sequentially (`Task01` → `Task16`); a task is done only when its test phase passes
 (`dotnet test new/StubIdp.slnx`).
@@ -78,7 +78,7 @@ Key decisions:
 | 05 | ✅Models port | 13 | DiscoveryService |
 | 06 | ✅Metadata / federation endpoints | 14 | Manage tenant page |
 | 07 | ✅Certificate endpoint | 15 | Route compatibility & E2E |
-| 08 | CurrentConfiguration endpoint | 16 | Final cleanup & docs |
+| 08 | ✅CurrentConfiguration endpoint | 16 | Final cleanup & docs |
 
 ## Development
 
