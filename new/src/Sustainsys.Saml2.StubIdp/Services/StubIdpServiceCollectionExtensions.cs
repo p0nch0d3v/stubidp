@@ -9,7 +9,8 @@ public static class StubIdpServiceCollectionExtensions
     /// Registers the core services of the stub identity provider:
     /// <see cref="CertificateService"/> (singleton, owns the signing certificates),
     /// <see cref="StubIdpUrlResolver"/> (scoped, requires an active request),
-    /// <see cref="MetadataService"/> (scoped, builds the metadata descriptors) and
+    /// <see cref="MetadataService"/> (scoped, builds the metadata descriptors),
+    /// <see cref="ArtifactResponseBuilder"/> (singleton, builds ArtifactResponse envelopes) and
     /// <see cref="ITenantConfigurationStore"/> (singleton), plus the
     /// <see cref="IHttpContextAccessor"/> the URL resolver depends on.
     /// </summary>
@@ -25,6 +26,7 @@ public static class StubIdpServiceCollectionExtensions
         services.AddSingleton<CertificateService>();
         services.AddScoped<StubIdpUrlResolver>();
         services.AddScoped<MetadataService>();
+        services.AddSingleton<ArtifactResponseBuilder>();
         services.AddSingleton<ITenantConfigurationStore, TenantConfigurationStore>();
 
         return services;

@@ -17,8 +17,8 @@ application as a **.NET 10 Blazor Web App**, executed task-by-task from the spec
 |---|---|
 | `legacy/` | ✅ Forked and frozen as read-only reference (do not modify) |
 | `Migration-Plan/` | ✅ Complete — `PLAN.md` + `Task01` … `Task16`, each with its own test phase |
-| `new/` | 🚧 Target solution — under migration; builds and tests green (223 tests) |
-| Task progress | ✅ `Task01`–`Task08` (scaffold → CurrentConfiguration endpoint) · ⏭ `Task09` (ArtifactResolve) is next · ⏳ `Task10`–`Task16` |
+| `new/` | 🚧 Target solution — under migration; builds and tests green (235 tests) |
+| Task progress | ✅ `Task01`–`Task09` (scaffold → ArtifactResolve endpoint) · ⏭ `Task10` (Layout & static assets) is next · ⏳ `Task11`–`Task16` |
 
 Tasks run sequentially (`Task01` → `Task16`); a task is done only when its test phase passes
 (`dotnet test new/StubIdp.slnx`).
@@ -71,7 +71,7 @@ Key decisions:
 
 | # | Task | # | Task |
 |---|---|---|---|
-| 01 | ✅ Scaffold solution | 09 | ArtifactResolve endpoint |
+| 01 | ✅ Scaffold solution | 09 | ✅ ArtifactResolve endpoint |
 | 02 | ✅ Configuration & data files | 10 | Layout & static assets |
 | 03 | ✅Core services | 11 | Home page & SSO endpoint |
 | 04 | ✅SAML protocol bridges | 12 | Logout flow |

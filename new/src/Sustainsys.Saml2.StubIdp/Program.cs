@@ -45,6 +45,7 @@ app.MapStaticAssets();
 app.MapMetadataEndpoints();
 app.MapCertificateEndpoints();
 app.MapCurrentConfigurationEndpoints();
+app.MapArtifactResolveEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

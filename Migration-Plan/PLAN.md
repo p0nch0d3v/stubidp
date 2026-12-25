@@ -155,7 +155,7 @@ the legacy public URL `/Content/IdpConfigurationSchema.json` is preserved.
 
 ## 3. Task List (sequential)
 
-**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ completed · Task09 … Task16 ⏳ pending. A task is done only when
+**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ · Task09 ✅ completed · Task10 … Task16 ⏳ pending. A task is done only when
 its own test phase passes (`dotnet test new/StubIdp.slnx`).
 
 ### Task01 — Scaffold solution, projects, and test skeleton ✅
@@ -340,7 +340,7 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
   Tasks 11/14/15/16 recorded in the task file.
 - 📄 `Task08_CurrentConfigurationEndpoint.md`
 
-### Task09 — ArtifactResolve SOAP endpoint
+### Task09 — ArtifactResolve SOAP endpoint ✅
 - **Goal:** Minimal API `POST /ArtifactResolve` (+ named): parse SOAP envelope from request body,
   resolve artifact via `Saml2ArtifactBinding.PendingMessages` (`TryRemove`), sign when a signing
   cert is present, emit `ArtifactResponse` envelope (new `Saml2Id`, `InResponseTo`,
@@ -349,6 +349,18 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
 - **Legacy sources:** `Controllers/ArtifactResolveController.cs`.
 - **Test phase:** unit — envelope formatting/signing branch; integration — seed `PendingMessages`,
   POST SOAP → 200 + valid `ArtifactResponse` containing the message XML; unknown artifact → 500.
+- **Status:** ✅ done — build 0 errors, **168/168 unit + 67/67 integration** tests green
+  (8 new unit + 4 new integration). `Services/ArtifactResponseBuilder.cs` holds the envelope
+  construction (unsigned + signed branches unit-testable independently of Kestrel);
+  `Endpoints/ArtifactResolveEndpoints.cs` maps both `POST` routes, parses the SOAP body, resolves
+  the artifact and returns the legacy `text/html; charset=utf-8` `Results.Content(...)` on
+  success, logging the failure (scoped to request ID/artifact, never the payload) and returning a
+  plain 500 on every failure path. Two as-built notes recorded in the task file: the
+  `IStatusCodePagesFeature` is disabled on the 500 responses (a POST re-execution through the
+  Task01 `/not-found` status-code page would otherwise surface as 400, not the legacy 500), and
+  the static endpoint class uses an `ILoggerFactory` category logger because `ILogger<T>` cannot
+  take a static type argument. Carry-overs for Task15 (route matrix + artifact round-trip E2E)
+  recorded in the task file.
 - 📄 `Task09_ArtifactResolveEndpoint.md`
 
 ### Task10 — Layout, shared components, and static assets
@@ -528,7 +540,8 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
    - ✅ **Task06** — Metadata & Federation endpoints; 203 tests green.
    - ✅ **Task07** — Certificate download endpoint; 211 tests green.
    - ✅ **Task08** — `Manage/CurrentConfiguration` JSON endpoint (ETag/304 + compression); 223 tests green.
-   - ⏭ **Task09 is next** — ArtifactResolve SOAP endpoint.
-   - ⏳ Task09 … Task16.
+   - ✅ **Task09** — ArtifactResolve SOAP endpoint; 235 tests green.
+   - ⏭ **Task10 is next** — Layout, shared components, and static assets.
+   - ⏳ Task10 … Task16.
 5. When a task is finished, record its outcome in the task file (status + as-built notes +
    carry-over items), tick it off in §3, and move the "next" marker above.

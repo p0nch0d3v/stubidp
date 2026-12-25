@@ -30,7 +30,8 @@ done only when its test phase passes.
 | Task06 — Metadata & Federation endpoints (8 routes, signed XML, exact content types) | ✅ done (build 0 errors, 153/153 unit + 50/50 integration tests) |
 | Task07 — Certificate download endpoint (`/Certificate`, host-based DER export) | ✅ done (build 0 errors, 157/157 unit + 54/54 integration tests) |
 | Task08 — CurrentConfiguration JSON endpoint (`/Manage/CurrentConfiguration`, ETag/304 + gzip/deflate) | ✅ done (build 0 errors, 160/160 unit + 63/63 integration tests) |
-| Task09 … Task16 | ⏳ pending |
+| Task09 — ArtifactResolve SOAP endpoint (signed ArtifactResponse, `text/html; charset=utf-8`) | ✅ done (build 0 errors, 168/168 unit + 67/67 integration tests) |
+| Task10 … Task16 | ⏳ pending |
 
 `new/` is scaffolded and green: `new/StubIdp.slnx` with the Blazor Web App and both test
 projects. Known carry-over items from Task01:
