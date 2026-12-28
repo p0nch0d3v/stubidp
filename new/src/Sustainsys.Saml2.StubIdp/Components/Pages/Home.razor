@@ -1,7 +1,150 @@
 ﻿@page "/"
+@page "/{idpId:guid}"
+@layout MainLayout
+@using Sustainsys.Saml2.StubIdp.Models
+@inject IOptions<StubIdpOptions> Options
+@inject ITenantConfigurationStore Store
 
-<PageTitle>Home</PageTitle>
+@*
+    Port of legacy/Sustainsys.Saml2.StubIdp/Views/Home/Index.cshtml and the GET flow of
+    HomeController.Index (Task11). The page is static SSR; the assertion form is an
+    InteractiveServer island. The protocol POST flow lives in Endpoints/HomeEndpoints.cs
+    and re-renders this component through RazorComponentResult<Home> with a pre-built Model
+    (and ValidationErrors on invalid form posts), so no live circuit is required.
+*@
 
-<h1>Hello, world!</h1>
+@if (Model is not null)
+{
+    <div class="container-fluid tagline">
+        @if (!string.IsNullOrEmpty(Model.CustomDescription))
+        {
+            <div style="white-space:pre-wrap">@Model.CustomDescription</div>
+        }
+        else
+        {
+            @:SAML2 stub: be whoever you want to be
+        }
+    </div>
 
-Welcome to your new app.
+    @if (Host == "stubidp.kentor.se")
+    {
+        <div class="container">
+            <div class="col-md-12">
+                <div class="panel panel-warning">
+                    <div class="panel-heading">
+                        Service moved to <a href="https://stubidp.sustainsys.com">https://stubidp.sustainsys.com</a>
+                    </div>
+                    <div class="panel-body">
+                        This service has moved to <a href="https://stubidp.sustainsys.com">https://stubidp.sustainsys.com</a>. The
+                        stubidp.kentor.se host name will be removed, please update your configuration. All custom tenant information
+                        is the same accross the domain names.
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (Host == "stubidp.sustainsys.com" && Scheme == "http")
+    {
+        <div class="container">
+            <div class="col-md-12">
+                <div class="panel panel-info">
+                    <div class="panel-heading">
+                        Consider using <a href="https://stubidp.sustainsys.com">https://stubidp.sustainsys.com</a> instead
+                    </div>
+                    <div class="panel-body">
+                        You are currently accessing this service unencrypted. Consider changing to use the https version instead.
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="container">
+        <div class="col-lg-8 card">
+            <h2>Send SAML2 Response</h2>
+            <div class="contents">
+                <p>
+                    This form will send a SAML2 Response to a service provider. If the In Response To ID
+                    field is empty, the Response is considered unsolicited (IDP initiated).
+                </p>
+                <p>
+                    The pre-filled values in the user selection box are just an example. If you
+                    want to build your own user list you can
+                    <a href="@($"/{Guid.NewGuid():D}/Manage")">create your own IDP tenant</a>.
+                </p>
+                <AssertionForm @rendermode="InteractiveServer"
+                               Model="Model"
+                               Users="users"
+                               HideDetails="hideDetails"
+                               ValidationErrors="ValidationErrors"
+                               RequestScheme="@Scheme"
+                               RequestHost="@Host"
+                               RequestPathBase="@PathBase"
+                               RequestPath="@Path" />
+            </div>
+        </div>
+        @* AboutCard stays outside the interactive island: it resolves its links through the
+           scoped StubIdpUrlResolver, which requires the static-SSR HttpContext (Task10). *@
+        <AboutCard />
+    </div>
+}
+
+@code {
+    /// <summary>
+    /// The tenant GUID of the named-IdP route, or <see langword="null"/> on the default route.
+    /// </summary>
+    [Parameter]
+    public Guid? IdpId { get; set; }
+
+    /// <summary>
+    /// The pre-built home page model supplied by the protocol POST endpoint
+    /// (<c>RazorComponentResult&lt;Home&gt;</c>). When <see langword="null"/> (GET), the model
+    /// is constructed from the options, the tenant configuration and any incoming
+    /// Redirect-binding AuthnRequest.
+    /// </summary>
+    [Parameter]
+    public HomePageModel? Model { get; set; }
+
+    /// <summary>
+    /// Server-side DataAnnotations validation errors of an invalid non-circuit form POST,
+    /// keyed by the legacy MVC field names and rendered by the assertion form.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyDictionary<string, string[]>? ValidationErrors { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private IReadOnlyList<TenantUserModel> users = Array.Empty<TenantUserModel>();
+    private bool hideDetails;
+
+    private string Host => HttpContext?.Request.Host.Host ?? string.Empty;
+
+    private string Scheme => HttpContext?.Request.Scheme ?? string.Empty;
+
+    private string PathBase => HttpContext?.Request.PathBase.Value ?? string.Empty;
+
+    private string Path => HttpContext?.Request.Path.Value ?? "/";
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        if (HttpContext is null)
+        {
+            throw new InvalidOperationException(
+                "Home is a static-SSR page and requires a cascaded HttpContext.");
+        }
+
+        Model ??= await HomePageModelFactory.CreateAsync(
+            IdpId, HttpContext, Options.Value, Store, HttpContext.RequestAborted);
+
+        // The user picker is fed from the stored tenant configuration (legacy ViewIndex.js
+        // fetched Manage/CurrentConfiguration, whose default route resolves the default
+        // tenant). The hide-details flag follows the same configuration when present.
+        var pickerConfiguration = await Store.GetConfigurationAsync(
+            IdpId ?? Store.DefaultTenantId, HttpContext.RequestAborted);
+        users = pickerConfiguration?.UserList ?? Array.Empty<TenantUserModel>();
+        hideDetails = pickerConfiguration?.HideDetails ?? Model.HideDetails;
+    }
+}

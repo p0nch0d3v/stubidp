@@ -155,7 +155,7 @@ the legacy public URL `/Content/IdpConfigurationSchema.json` is preserved.
 
 ## 3. Task List (sequential)
 
-**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ · Task09 ✅ · Task10 ✅ completed · Task11 … Task16 ⏳ pending. A task is done only when
+**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ · Task09 ✅ · Task10 ✅ · Task11 ✅ completed · Task12 … Task16 ⏳ pending. A task is done only when
 its own test phase passes (`dotnet test new/StubIdp.slnx`).
 
 ### Task01 — Scaffold solution, projects, and test skeleton ✅
@@ -391,7 +391,7 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
   the task file.
 - 📄 `Task10_LayoutAndStaticAssets.md`
 
-### Task11 — Home page + SSO protocol endpoint (the core flow)
+### Task11 — Home page + SSO protocol endpoint (the core flow) ✅
 - **Goal:**
   - `Home.razor` static SSR page at `/` and `/{idpId:guid}`: applies tenant config
     (`ReadCustomIdpConfig`), unbinds Redirect-binding AuthnRequest from query (`SAMLRequest`),
@@ -416,6 +416,20 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
   GET with deflated `SAMLRequest` → InResponseTo pre-filled; POST SAMLRequest → 200 pre-filled;
   valid POST → 302 with `SAMLResponse` in `Location` (redirect binding) / auto-post HTML with
   `action`=ACS (post binding); invalid POST → 200 with validation text; named-GUID variants.
+- **Status:** ✅ done — build 0 errors, **194/194 unit + 88/88 integration** tests green
+  (10 new bUnit + 16 new integration). `Home.razor` (static SSR, both routes) +
+  `AssertionForm.razor` (`InteractiveServer` island) + `HomePageModelFactory` (ports
+  `ReadCustomIdpConfig`/`HandleReceivedAuthnReqest` with both legacy orders and the
+  audience-gated-on-ACS quirk) + `HomeEndpoints` (manual form read/bind/validate, **no
+  antiforgery**, `RazorComponentResult<Home>` re-render; route `Order = -1` to win over the
+  razor page endpoints that also accept POST). `IdpConfigurationModel.UserList` +
+  `TenantUserModel` feed the picker; `site.js` gained `writeAutoPostForm`. Fixed a latent
+  Task10 gap: `RouteView` does not cascade `RouteData`, so `Routes.razor` now cascades it
+  explicitly (named-route tenant navbar). Notable as-built facts: the POST re-render is a
+  layout-wrapped fragment without the document shell (no circuit — the form native-POSTs back
+  to the endpoint with the legacy field names); the library auto-post HTML is not strict XML
+  (regex extraction in tests); `InputRadio` binding needs an `InputRadioGroup`. Carry-overs
+  for Tasks 12–16 recorded in the task file.
 - 📄 `Task11_HomePageAndSsoEndpoint.md`
 
 ### Task12 — Logout flow (receive + initiate + respond)
@@ -556,7 +570,8 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
    - ✅ **Task08** — `Manage/CurrentConfiguration` JSON endpoint (ETag/304 + compression); 223 tests green.
    - ✅ **Task09** — ArtifactResolve SOAP endpoint; 235 tests green.
    - ✅ **Task10** — Layout, shared components, and static assets; 256 tests green.
-   - ⏭ **Task11 is next** — Home page + SSO protocol endpoint (the core flow).
-   - ⏳ Task11 … Task16.
+    - ✅ **Task11** — Home page + SSO protocol endpoint; 282 tests green.
+    - ⏭ **Task12 is next** — Logout flow (receive + initiate + respond).
+    - ⏳ Task12 … Task16.
 5. When a task is finished, record its outcome in the task file (status + as-built notes +
    carry-over items), tick it off in §3, and move the "next" marker above.

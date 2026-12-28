@@ -33,6 +33,7 @@ public class IdpConfigurationModel
         DefaultAudience = GetJsonValue(jsonData, nameof(DefaultAudience));
         IdpDescription = GetJsonValue(jsonData, nameof(IdpDescription));
         HideDetails = (GetJsonValue(jsonData, nameof(HideDetails)) ?? "true").ToLowerInvariant() == "true";
+        UserList = GetUserList(jsonData);
     }
 
     /// <summary>
@@ -69,6 +70,33 @@ public class IdpConfigurationModel
     /// Defaults to <see langword="true"/> when the key is missing or cannot be read.
     /// </summary>
     public bool HideDetails { get; }
+
+    /// <summary>
+    /// Gets the pre-filled user entries of the tenant's <c>UserList</c>, backing the user
+    /// picker of the assertion form. Empty when the key is missing, not an array, or cannot
+    /// be parsed — the legacy <c>ViewIndex.js</c> likewise only built the picker when the
+    /// fetched configuration carried a <c>UserList</c>.
+    /// </summary>
+    public IReadOnlyList<TenantUserModel> UserList { get; }
+
+    private static IReadOnlyList<TenantUserModel> GetUserList(string jsonData)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(jsonData);
+            if (!document.RootElement.TryGetProperty(nameof(UserList), out var value)
+                || value.ValueKind != JsonValueKind.Array)
+            {
+                return Array.Empty<TenantUserModel>();
+            }
+
+            return value.Deserialize<TenantUserModel[]>() ?? Array.Empty<TenantUserModel>();
+        }
+        catch (JsonException)
+        {
+            return Array.Empty<TenantUserModel>();
+        }
+    }
 
     private static string? GetJsonValue(string jsonData, string key)
     {

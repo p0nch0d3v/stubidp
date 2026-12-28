@@ -48,11 +48,21 @@
             "; expires=" + expires.toUTCString();
     }
 
+    // Writes the library-generated auto-submit HTML of the SAML POST binding verbatim
+    // (Task11). document.write replaces the current page with the auto-post form, whose
+    // inline script submits it to the ACS URL. The payload is never rewritten.
+    function writeAutoPostForm(html) {
+        document.open();
+        document.write(html);
+        document.close();
+    }
+
     // Exposed for the Task11 assertion form (JS interop / direct calls).
     window.stubIdp = {
         showDetails: showDetails,
         readRememberedUser: readRememberedUser,
-        rememberUser: rememberUser
+        rememberUser: rememberUser,
+        writeAutoPostForm: writeAutoPostForm
     };
 
     function closeDropdowns() {

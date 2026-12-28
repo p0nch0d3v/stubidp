@@ -46,6 +46,8 @@ app.MapMetadataEndpoints();
 app.MapCertificateEndpoints();
 app.MapCurrentConfigurationEndpoints();
 app.MapArtifactResolveEndpoints();
+// SSO protocol POST endpoints (Task11): no antiforgery metadata — external SPs POST directly.
+app.MapHomeEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

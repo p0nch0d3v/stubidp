@@ -1,0 +1,384 @@
+@using Sustainsys.Saml2.StubIdp.Models
+@using Sustainsys.Saml2.WebSso
+@inject CertificateService CertificateService
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+@*
+    Port of the assertion form in legacy/Sustainsys.Saml2.StubIdp/Views/Home/Index.cshtml
+    plus Scripts/ViewIndex.js (Task11). The EditForm + DataAnnotationsValidator replace the
+    MVC unobtrusive validation, the dynamic attribute rows replace the ICanHaz/mustache
+    template, and the tenant user picker replaces select2 + the CurrentConfiguration fetch.
+    The remember-user cookie and the auto-post document.write go through the vanilla
+    wwwroot/js/site.js helpers (window.stubIdp).
+*@
+
+<EditForm EditContext="editContext" OnValidSubmit="SubmitAsync" class="@FormClass">
+    <DataAnnotationsValidator />
+    @* Preserve the tenant description on post-redisplay (legacy HiddenFor). *@
+    <input type="hidden" name="CustomDescription" value="@Model.CustomDescription" />
+
+    <div id="user-dropdown-placeholder" class="form-group row" style="@UserPickerStyle">
+        <label for="userList" class="col-form-label col-sm-4">Use pre-filled values</label>
+        <div class="col-md-8">
+            <select id="userList" @onchange="OnUserChanged">
+                <option value=""></option>
+                @foreach (var user in Users)
+                {
+                    <option value="@user.Assertion?.NameId" selected="@(selectedUserId == user.Assertion?.NameId)">@user.DisplayName</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-8" id="userDescription">
+            @if (string.IsNullOrEmpty(userDescription))
+            {
+                @:&nbsp;
+            }
+            else
+            {
+                @userDescription
+            }
+        </div>
+    </div>
+
+    @if (assertion.AuthnRequestXml != null)
+    {
+        <div class="hide-details form-group row" style="@DetailsStyle">
+            <label class="col-form-label col-md-4">Incoming AuthnRequest</label>
+            <div class="col-md-8">
+                <pre class="xml">@assertion.AuthnRequestXml</pre>
+            </div>
+        </div>
+    }
+
+    <div class="hide-details form-group row" style="@DetailsStyle">
+        <label class="col-form-label col-md-4" for="AssertionModel_InResponseTo">In Response To ID</label>
+        <div class="col-md-8">
+            <InputText id="AssertionModel_InResponseTo" name="AssertionModel.InResponseTo" class="form-control" @bind-Value="assertion.InResponseTo" />
+            <ValidationMessage For="() => assertion.InResponseTo" />
+        </div>
+    </div>
+
+    <div class="hide-details form-group row" style="@DetailsStyle">
+        <label class="col-form-label col-md-4" for="AssertionModel_AssertionConsumerServiceUrl">Assertion Consumer Service Url</label>
+        <div class="col-md-8">
+            <InputText id="AssertionModel_AssertionConsumerServiceUrl" name="AssertionModel.AssertionConsumerServiceUrl" class="form-control" @bind-Value="assertion.AssertionConsumerServiceUrl" />
+            <ValidationMessage For="() => assertion.AssertionConsumerServiceUrl" />
+        </div>
+    </div>
+
+    <div class="hide-details form-group row" style="@DetailsStyle">
+        <label class="col-form-label col-md-4" for="AssertionModel_Audience">Audience</label>
+        <div class="col-md-8">
+            <InputText id="AssertionModel_Audience" name="AssertionModel.Audience" class="form-control" @bind-Value="assertion.Audience" />
+            <ValidationMessage For="() => assertion.Audience" />
+        </div>
+    </div>
+
+    <div class="hide-details form-group row" style="@DetailsStyle">
+        <label class="col-form-label col-md-4">Send response via</label>
+        <div class="radio-group col-md-8">
+            <InputRadioGroup @bind-Value="assertion.ResponseBinding" Name="AssertionModel.ResponseBinding">
+                <label for="binding_post">
+                    <InputRadio Value="Saml2BindingType.HttpPost" id="binding_post" />
+                    Http POST Binding
+                </label>
+                <label for="binding_artifact">
+                    <InputRadio Value="Saml2BindingType.Artifact" id="binding_artifact" />
+                    Artifact Binding over Http Redirect
+                </label>
+            </InputRadioGroup>
+        </div>
+    </div>
+
+    <div class="hide-details form-group row" style="@DetailsStyle">
+        <label class="col-form-label col-md-4" for="AssertionModel_RelayState">Relay State</label>
+        <div class="col-md-8">
+            <InputText id="AssertionModel_RelayState" name="AssertionModel.RelayState" class="form-control" @bind-Value="assertion.RelayState" />
+            <ValidationMessage For="() => assertion.RelayState" />
+        </div>
+    </div>
+
+    <div class="hide-details form-group row" style="@DetailsStyle">
+        <label class="col-form-label col-md-4" for="AssertionModel_NameId">Subject NameId</label>
+        <div class="col-md-8">
+            <InputText id="AssertionModel_NameId" name="AssertionModel.NameId" class="form-control" @bind-Value="assertion.NameId" />
+            <ValidationMessage For="() => assertion.NameId" />
+        </div>
+    </div>
+
+    <div class="hide-details form-group row" style="@DetailsStyle">
+        <label class="col-form-label col-md-4" for="AssertionModel_SessionIndex">Session Index</label>
+        <div class="col-md-8">
+            <InputText id="AssertionModel_SessionIndex" name="AssertionModel.SessionIndex" class="form-control" @bind-Value="assertion.SessionIndex" />
+            <ValidationMessage For="() => assertion.SessionIndex" />
+        </div>
+    </div>
+
+    <div class="hide-details panel panel-default" style="@DetailsStyle">
+        <div class="panel-heading">Attribute Statements</div>
+        <div class="panel-body">
+            <div id="attributes-placeholder" class="row" style="@(rows.Count == 0 ? "display:none" : null)">
+                <label class="col-md-5 hidden-sm hidden-xs">Type</label>
+                <label class="col-md-5 hidden-sm hidden-xs">Value</label>
+                @{
+                    var rowIndex = 0;
+                }
+                @foreach (var row in rows)
+                {
+                    var currentRow = row;
+                    var index = rowIndex++;
+                    <div class="attribute-row form-group">
+                        <div class="col-md-5">
+                            <label class="hidden-md hidden-lg col-form-label">Type</label>
+                            <InputText class="form-control" name="@($"AssertionModel.AttributeStatements[{index}].Type")" @bind-Value="currentRow.Type" />
+                        </div>
+                        <div class="col-md-5">
+                            <label class="hidden-md hidden-lg col-form-label">Value</label>
+                            <InputText class="pull-right form-control" name="@($"AssertionModel.AttributeStatements[{index}].Value")" @bind-Value="currentRow.Value" />
+                        </div>
+                        <div class="col-md-1 col-xs-1">
+                            <button type="button" class="btn remove-attribute glyphicon glyphicon-trash" @onclick="() => RemoveAttribute(currentRow)"></button>
+                        </div>
+                        <div class="col-xs-11 col-md-12">
+                            <span class="col-md-5"><ValidationMessage For="() => currentRow.Type" /></span>
+                            <span class="col-md-5"><ValidationMessage For="() => currentRow.Value" /></span>
+                        </div>
+                    </div>
+                }
+            </div>
+            <button type="button" class="btn glyphicon glyphicon-plus" id="add-attribute" @onclick="AddAttribute"></button>
+        </div>
+    </div>
+    <p></p>
+    <button type="submit" class="btn btn-primary" id="submit">Log in</button>
+    <button type="button" class="show-details btn btn-secondary" style="@(detailsVisible ? "display:none" : null)" @onclick="ShowDetailsAsync">Show Details</button>
+</EditForm>
+
+@code {
+    /// <summary>
+    /// The home page model backing the form. Supplied by the static-SSR <c>Home</c> page,
+    /// pre-filled from the options, the tenant configuration and any received AuthnRequest.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public HomePageModel Model { get; set; } = default!;
+
+    /// <summary>
+    /// The pre-filled users of the tenant configuration, shown in the user picker.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyList<TenantUserModel> Users { get; set; } = Array.Empty<TenantUserModel>();
+
+    /// <summary>
+    /// Whether the details rows start hidden (legacy <c>HideDetails</c> /
+    /// <c>showDetails(!hideDetails)</c>).
+    /// </summary>
+    [Parameter]
+    public bool HideDetails { get; set; }
+
+    /// <summary>
+    /// Server-side DataAnnotations errors of an invalid non-circuit form POST, keyed by the
+    /// legacy MVC field names (<c>AssertionModel.NameId</c>,
+    /// <c>AssertionModel.AttributeStatements[0].Type</c>, …). Seeded into the edit context so
+    /// the validation messages render without a live circuit.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyDictionary<string, string[]>? ValidationErrors { get; set; }
+
+    /// <summary>
+    /// The scheme of the originating request, used to resolve the issuer URL when the
+    /// response is emitted from the circuit (no ambient HttpContext there).
+    /// </summary>
+    [Parameter]
+    public string? RequestScheme { get; set; }
+
+    /// <summary>
+    /// The host of the originating request, used for the host-aware certificate selection
+    /// when the response is emitted from the circuit.
+    /// </summary>
+    [Parameter]
+    public string? RequestHost { get; set; }
+
+    /// <summary>
+    /// The path base of the originating request, used to resolve the issuer URL.
+    /// </summary>
+    [Parameter]
+    public string? RequestPathBase { get; set; }
+
+    /// <summary>
+    /// The path of the originating request (including the tenant GUID segment on named-IdP
+    /// routes), used to resolve the issuer URL.
+    /// </summary>
+    [Parameter]
+    public string? RequestPath { get; set; }
+
+    private AssertionModel assertion = default!;
+    private List<AttributeStatementModel> rows = new();
+    private EditContext editContext = default!;
+    private bool detailsVisible;
+    private string selectedUserId = string.Empty;
+    private string userDescription = string.Empty;
+
+    private string? FormClass => HideDetails ? "initially-hidden" : null;
+
+    private string? DetailsStyle => detailsVisible ? null : "display:none";
+
+    private string? UserPickerStyle => Users.Count > 0 ? null : "display:none";
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        assertion = Model.AssertionModel
+            ?? throw new InvalidOperationException("The home page model must carry an assertion model.");
+
+        rows = assertion.AttributeStatements?.ToList() ?? new List<AttributeStatementModel>();
+        assertion.AttributeStatements = rows;
+
+        editContext = new EditContext(assertion);
+        detailsVisible = !HideDetails;
+
+        if (ValidationErrors is { Count: > 0 })
+        {
+            var messages = new ValidationMessageStore(editContext);
+            foreach (var entry in ValidationErrors)
+            {
+                var field = ResolveFieldIdentifier(entry.Key);
+                if (field is null)
+                {
+                    continue;
+                }
+
+                foreach (var message in entry.Value)
+                {
+                    messages.Add(field.Value, message);
+                }
+            }
+
+            // Legacy ViewIndex.js: server-side validation errors force the details visible
+            // so the errors can be seen.
+            detailsVisible = true;
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        // Legacy restoreSelectedUser(): re-select the remembered user from the
+        // stubIdp.username cookie when it exists in this tenant's user list.
+        var rememberedUserId = await JS.InvokeAsync<string?>("stubIdp.readRememberedUser");
+        if (!string.IsNullOrEmpty(rememberedUserId)
+            && Users.Any(u => u.Assertion?.NameId == rememberedUserId))
+        {
+            ApplySelectedUser(rememberedUserId);
+            StateHasChanged();
+        }
+    }
+
+    private void OnUserChanged(ChangeEventArgs e)
+    {
+        ApplySelectedUser(e.Value?.ToString() ?? string.Empty);
+    }
+
+    private void ApplySelectedUser(string userId)
+    {
+        selectedUserId = userId;
+        var user = Users.FirstOrDefault(u => u.Assertion?.NameId == userId);
+
+        // Legacy change handler: the NameId becomes the selected user id, the description
+        // is shown, and the attribute rows are replaced by the user's attributes.
+        assertion.NameId = userId;
+        userDescription = user?.Description ?? string.Empty;
+
+        rows.Clear();
+        if (user?.Assertion?.AttributeStatements != null)
+        {
+            foreach (var attribute in user.Assertion.AttributeStatements)
+            {
+                rows.Add(new AttributeStatementModel { Type = attribute.Type, Value = attribute.Value });
+            }
+        }
+    }
+
+    private void AddAttribute()
+    {
+        rows.Add(new AttributeStatementModel());
+    }
+
+    private void RemoveAttribute(AttributeStatementModel row)
+    {
+        rows.Remove(row);
+    }
+
+    private async Task ShowDetailsAsync()
+    {
+        detailsVisible = true;
+        await JS.InvokeVoidAsync("stubIdp.showDetails", true);
+    }
+
+    private async Task SubmitAsync()
+    {
+        // Legacy submit handler: remember the selected user in the stubIdp.username cookie
+        // (365 days, per-tenant default path — implemented in site.js).
+        await JS.InvokeVoidAsync("stubIdp.rememberUser", selectedUserId);
+
+        // The circuit has no ambient HttpContext: rebuild the request shape captured during
+        // prerendering so the URL resolver and the host-aware certificate selection produce
+        // the same values as on the originating request.
+        var context = new DefaultHttpContext();
+        context.Request.Scheme = RequestScheme ?? Uri.UriSchemeHttps;
+        context.Request.Host = new HostString(RequestHost ?? "localhost");
+        context.Request.PathBase = RequestPathBase ?? string.Empty;
+        context.Request.Path = RequestPath ?? "/";
+
+        var urlResolver = new StubIdpUrlResolver(new HttpContextAccessor { HttpContext = context });
+        var signingCertificate = CertificateService.GetSigningCertificate(context);
+
+        var response = assertion.ToSaml2Response(urlResolver, signingCertificate);
+        var commandResult = Saml2Binding.Get(assertion.ResponseBinding).Bind(response);
+
+        if (commandResult.Location is not null)
+        {
+            // Redirect (and artifact) binding: navigate to the library-generated Location
+            // without rebuilding its query string.
+            Navigation.NavigateTo(commandResult.Location.OriginalString, forceLoad: true);
+        }
+        else
+        {
+            // POST binding: write the library-generated auto-submit HTML verbatim.
+            await JS.InvokeVoidAsync("stubIdp.writeAutoPostForm", commandResult.Content);
+        }
+    }
+
+    private FieldIdentifier? ResolveFieldIdentifier(string key)
+    {
+        const string prefix = "AssertionModel.";
+        if (!key.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var path = key[prefix.Length..];
+        const string rowsPrefix = "AttributeStatements[";
+        if (path.StartsWith(rowsPrefix, StringComparison.Ordinal))
+        {
+            var close = path.IndexOf(']');
+            if (close < 0
+                || !int.TryParse(path[rowsPrefix.Length..close], out var index)
+                || index < 0
+                || index >= rows.Count
+                || close + 2 > path.Length)
+            {
+                return null;
+            }
+
+            return new FieldIdentifier(rows[index], path[(close + 2)..]);
+        }
+
+        return new FieldIdentifier(assertion, path);
+    }
+}
