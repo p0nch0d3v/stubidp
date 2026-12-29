@@ -34,13 +34,16 @@ done only when its test phase passes.
 | Task10 — Layout, shared components, static assets (`MainLayout`/`AboutCard`/`MetadataLinks`, `site.css`/`site.js`, LibMan normalize.css) | ✅ done (build 0 errors, 184/184 unit + 72/72 integration tests) |
 | Task11 — Home page + SSO endpoint (`Home.razor` static SSR + `AssertionForm` island, `HomeEndpoints` POST, `HomePageModelFactory`, tenant `UserList`) | ✅ done (build 0 errors, 194/194 unit + 88/88 integration tests) |
 | Task12 — Logout flow (`Logout.razor` static SSR + `InitiateLogoutForm`/`RespondToLogoutPanel`/`ReceivedLogoutResponsePanel`, `LogoutEndpoints` POST emit) | ✅ done (build 0 errors, 197/197 unit + 108/108 integration tests) |
-| Task13 … Task16 | ⏳ pending |
+| Task13 — Discovery Service (`DiscoveryService.razor` static SSR form + `DiscoveryServiceModelFactory` MVC-parity binding, `DiscoveryServiceEndpoints` passive-GET/POST raw-string redirects) | ✅ done (build 0 errors, 214/214 unit + 123/123 integration tests) |
+| Task14 … Task16 | ⏳ pending |
 
 `new/` is scaffolded and green: `new/StubIdp.slnx` with the Blazor Web App and both test
 projects. Known carry-over items from Task01:
 
 - the production csproj keeps the template's `BlazorDisableThrowNavigationException=true`
-  (Task13 decides whether to flip it for the static-SSR redirect);
+  (Task13 decided: keep it — the discovery redirect branches use minimal endpoints because
+  static-SSR `NavigationManager` normalizes the target through `Uri.AbsoluteUri`; no surface
+  depends on the flag);
 - transitive NuGet advisories NU1903 (`Newtonsoft.Json` 10.0.1) and NU1904
   (`System.Drawing.Common` 4.7.0) come from `Sustainsys.Saml2` 2.11.0 and are accepted as
   warnings — do not "fix" them by bumping packages (rule 6); Task16 documents them.

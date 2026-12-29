@@ -51,6 +51,12 @@ app.MapHomeEndpoints();
 // Logout protocol POST endpoints (Task12): no antiforgery metadata — the static forms and
 // external SPs POST directly.
 app.MapLogoutEndpoints();
+// Discovery Service split (Task13): GET isPassive=true and every POST redirect through the
+// minimal endpoints (exact legacy raw-string Location — NavigationManager would normalize the
+// consumer-supplied return URL through Uri.AbsoluteUri); ordinary GET re-renders the static-SSR
+// DiscoveryService page, which owns the form. No antiforgery metadata — the legacy form posted
+// without a token. The BlazorDisableThrowNavigationException flag is not depended on.
+app.MapDiscoveryServiceEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

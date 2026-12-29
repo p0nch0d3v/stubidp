@@ -1,0 +1,112 @@
+@page "/DiscoveryService"
+@page "/{idpId:guid}/DiscoveryService"
+@layout MainLayout
+@using Sustainsys.Saml2.StubIdp.Models
+@using Sustainsys.Saml2.StubIdp.Services
+@inject StubIdpUrlResolver Resolver
+
+@*
+    Port of legacy/Sustainsys.Saml2.StubIdp/Views/DiscoveryService/Index.cshtml (Task13).
+    The page is static SSR and owns the ordinary-GET form: the model is bound from the query
+    string (legacy MVC binding, defaults returnIDParam=entityID and SelectedIdp=metadata URL).
+    The redirect branches (GET isPassive=true and every POST) never reach the form — they are
+    served by Endpoints/DiscoveryServiceEndpoints.cs, which re-renders this component through
+    RazorComponentResult<DiscoveryService> with the bound model on ordinary GET. The heading
+    keeps the legacy ViewBag.Title spelling ("Disovery Service").
+*@
+
+<SectionContent SectionName="page-heading">
+    <div class="page-heading">Disovery Service</div>
+</SectionContent>
+
+<div class="container">
+    <div class="col-lg-8 card">
+        <h2>Send Discovery Service Response</h2>
+        <div class="contents">
+            <p>
+                This is a dummy discovery service. Normally this page isn't accessed
+                directly. A service provider (SP) can redirect the client here according
+                to the
+                <a href="https://www.oasis-open.org/committees/download.php/28049/sstc-saml-idp-discovery-cs-01.pdf" target="_blank">
+                    idp discovery protocol
+                </a> to have the client select an idp to use to authenticate.
+            </p>
+            @* Legacy Html.BeginForm(): a plain form native-POSTing to the current URL (no
+               antiforgery — hard rule 4, the endpoint is the protocol redirect branch). *@
+            <form method="post" action="@FormAction">
+                <div class="form-group row">
+                    <label class="col-form-label col-md-4" for="entityID">SP Entity ID</label>
+                    <div class="col-md-8">
+                        @* Legacy Html.DisplayFor: the SP entity ID is displayed, not an input. *@
+                        @(Model!.entityID)
+                    </div>
+                </div>
+
+                <div class="form-group row">
+                    <label class="col-form-label col-md-4" for="return">Return URL to SP</label>
+                    <div class="col-md-8">
+                        <input type="text" class="col-md-8 form-control" id="return" name="return" value="@(Model.@return)" />
+                    </div>
+                </div>
+
+                <div class="form-group row">
+                    <label class="col-form-label col-md-4" for="returnIDParam">Return ID Param</label>
+                    <div class="col-md-8">
+                        <input type="text" class="col-md-8 form-control" id="returnIDParam" name="returnIDParam" value="@(Model.returnIDParam)" />
+                    </div>
+                </div>
+
+                <div class="form-group row">
+                    <label class="col-form-label col-md-4" for="SelectedIdp">Entity ID of Selected Idp</label>
+                    <div class="col-md-8">
+                        <input type="text" class="col-md-8 form-control" id="SelectedIdp" name="SelectedIdp" value="@(Model.SelectedIdp)" />
+                    </div>
+                </div>
+                <button class="btn btn-primary" id="submit">Redirect back to SP</button>
+            </form>
+        </div>
+    </div>
+    <AboutCard />
+</div>
+
+@code {
+    /// <summary>
+    /// The tenant GUID of the named-IdP route, or <see langword="null"/> on the default route.
+    /// Declared so the router can bind the <c>{idpId:guid}</c> route value; the URL resolver
+    /// reflects the tenant segment into generated URLs from the request path.
+    /// </summary>
+    [Parameter]
+    public Guid? IdpId { get; set; }
+
+    /// <summary>
+    /// The discovery service model supplied by the GET endpoint
+    /// (<c>RazorComponentResult&lt;DiscoveryService&gt;</c>). When <see langword="null"/>, the
+    /// model is bound from the query string of the cascaded <see cref="HttpContext"/>.
+    /// </summary>
+    [Parameter]
+    public DiscoveryServiceModel? Model { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    /// <summary>
+    /// The form action (legacy <c>Html.BeginForm()</c> posts to the current URL), rooted at
+    /// the resolver's root path so the tenant GUID segment is preserved on named-IdP routes.
+    /// </summary>
+    private string FormAction => Resolver.RootUrl.PathAndQuery + "DiscoveryService";
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        if (Model is null)
+        {
+            if (HttpContext is null)
+            {
+                throw new InvalidOperationException(
+                    "DiscoveryService is a static-SSR page and requires a cascaded HttpContext.");
+            }
+
+            Model = DiscoveryServiceModelFactory.CreateFromQuery(HttpContext, Resolver);
+        }
+    }
+}

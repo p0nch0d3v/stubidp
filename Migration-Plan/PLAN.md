@@ -155,7 +155,7 @@ the legacy public URL `/Content/IdpConfigurationSchema.json` is preserved.
 
 ## 3. Task List (sequential)
 
-**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ · Task09 ✅ · Task10 ✅ · Task11 ✅ · Task12 ✅ completed · Task13 … Task16 ⏳ pending. A task is done only when
+**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ · Task09 ✅ · Task10 ✅ · Task11 ✅ · Task12 ✅ · Task13 ✅ completed · Task14 … Task16 ⏳ pending. A task is done only when
 its own test phase passes (`dotnet test new/StubIdp.slnx`).
 
 ### Task01 — Scaffold solution, projects, and test skeleton ✅
@@ -458,7 +458,7 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
   native-POST to the protocol endpoints without a circuit.
 - 📄 `Task12_LogoutFlow.md`
 
-### Task13 — Discovery Service
+### Task13 — Discovery Service ✅
 - **Goal:** Static SSR `DiscoveryService.razor` at `/DiscoveryService` (+ named): GET with
   `isPassive=true` → 302; POST → 302; else form (entityID display, return/returnIDParam/SelectedIdp
   fields, defaults `returnIDParam=entityID`, `SelectedIdp`=metadata URL). Redirect URL building
@@ -472,6 +472,19 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
   `Views/DiscoveryService/Index.cshtml`, `Models/DiscoveryServiceModel.cs`.
 - **Test phase:** bUnit — form render + defaults; integration — GET passive → 302
   `return?entityID=…`; POST → 302 with `&` when `return` already has query; GET → 200 form.
+- **Status:** ✅ done — build 0 errors, **214/214 unit + 123/123 integration** tests green
+  (13 new factory unit + 4 new bUnit + 15 new integration). `Components/Pages/DiscoveryService.razor`
+  (static SSR, both routes, legacy `"Disovery Service"` heading typo preserved, entityID
+  display-only, plain static form) + `Services/DiscoveryServiceModelFactory.cs` (MVC-parity
+  binding: present-key binds with empty→null, form-before-query on POST, constructor defaults)
+  + `Endpoints/DiscoveryServiceEndpoints.cs` (GET/POST both shapes, `Order = -1`, no antiforgery;
+  passive GET and every POST → `Results.Redirect` with the exact legacy raw-string composition;
+  ordinary GET re-renders the page via `RazorComponentResult<DiscoveryService>`). **Decision:**
+  the minimal-endpoint variant — .NET 10's static-SSR `NavigationManager` normalizes the target
+  through `Uri.AbsoluteUri` on both flag paths, which would rewrite the consumer's return URL;
+  `BlazorDisableThrowNavigationException` stays `true` (Task01 carry-over closed). Ordinary GET
+  is a layout-wrapped fragment (the Task11 `RazorComponentResult` consequence), documented in
+  the task file. Carry-overs for Tasks 15/16 recorded in the task file.
 - 📄 `Task13_DiscoveryService.md`
 
 ### Task14 — Manage tenant page (Interactive Server)
@@ -583,7 +596,8 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
    - ✅ **Task10** — Layout, shared components, and static assets; 256 tests green.
     - ✅ **Task11** — Home page + SSO protocol endpoint; 282 tests green.
     - ✅ **Task12** — Logout flow (receive + initiate + respond); 305 tests green.
-    - ⏭ **Task13 is next** — Discovery Service.
-    - ⏳ Task13 … Task16.
+    - ✅ **Task13** — Discovery Service (form + passive/POST redirects, raw Location composition); 337 tests green.
+    - ⏭ **Task14 is next** — Manage tenant page (Interactive Server).
+    - ⏳ Task14 … Task16.
 5. When a task is finished, record its outcome in the task file (status + as-built notes +
    carry-over items), tick it off in §3, and move the "next" marker above.
