@@ -17,8 +17,8 @@ application as a **.NET 10 Blazor Web App**, executed task-by-task from the spec
 |---|---|
 | `legacy/` | ✅ Forked and frozen as read-only reference (do not modify) |
 | `Migration-Plan/` | ✅ Complete — `PLAN.md` + `Task01` … `Task16`, each with its own test phase |
-| `new/` | 🚧 Target solution — under migration; builds and tests green (256 tests) |
-| Task progress | ✅ `Task01`–`Task10` (scaffold → layout & static assets) · ⏭ `Task11` (Home page & SSO endpoint) is next · ⏳ `Task12`–`Task16` |
+| `new/` | 🚧 Target solution — under migration; builds and tests green (337 tests) |
+| Task progress | ✅ `Task01`–`Task13` (scaffold → discovery service) · ⏭ `Task14` (Manage tenant page) is next · ⏳ `Task14`–`Task16` |
 
 Tasks run sequentially (`Task01` → `Task16`); a task is done only when its test phase passes
 (`dotnet test new/StubIdp.slnx`).
@@ -35,7 +35,11 @@ new/              # TARGET: the migrated .NET 10 solution (created by Task01)
   StubIdp.slnx
   src/Sustainsys.Saml2.StubIdp/             # Blazor Web App (net10.0)
     Configuration/                          # StubIdpOptions + validation (Task02)
-    Components/                             # App host, MainLayout, shared AboutCard/MetadataLinks (Task10)
+    Components/                             # Pages, layout, shared AboutCard/MetadataLinks, logout panels
+    Endpoints/                              # Minimal APIs: metadata, federation, certificate, CurrentConfiguration, ArtifactResolve, Home, Logout, DiscoveryService
+    Models/                                 # assertion, logout, discovery, manage, metadata models
+    Saml/                                   # HttpRequestData + CommandResult → IResult bridges (Task04)
+    Services/                               # certificate, URL resolver, tenant store, metadata, artifact, discovery factory
     App_Data/                               # tenant JSON + signing certificates (data files)
     wwwroot/Content/                        # IdpConfigurationSchema.json (served, legacy URL)
     wwwroot/{css,js}/                       # site.css (Site.less port) + vanilla site.js (Task10)
@@ -76,9 +80,9 @@ Key decisions:
 |---|---|---|---|
 | 01 | ✅ Scaffold solution | 09 | ✅ ArtifactResolve endpoint |
 | 02 | ✅ Configuration & data files | 10 | ✅ Layout & static assets |
-| 03 | ✅Core services | 11 | Home page & SSO endpoint |
-| 04 | ✅SAML protocol bridges | 12 | Logout flow |
-| 05 | ✅Models port | 13 | DiscoveryService |
+| 03 | ✅Core services | 11 | ✅ Home page & SSO endpoint |
+| 04 | ✅SAML protocol bridges | 12 | ✅ Logout flow |
+| 05 | ✅Models port | 13 | ✅ DiscoveryService |
 | 06 | ✅Metadata / federation endpoints | 14 | Manage tenant page |
 | 07 | ✅Certificate endpoint | 15 | Route compatibility & E2E |
 | 08 | ✅CurrentConfiguration endpoint | 16 | Final cleanup & docs |
