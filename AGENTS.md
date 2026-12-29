@@ -33,7 +33,8 @@ done only when its test phase passes.
 | Task09 — ArtifactResolve SOAP endpoint (signed ArtifactResponse, `text/html; charset=utf-8`) | ✅ done (build 0 errors, 168/168 unit + 67/67 integration tests) |
 | Task10 — Layout, shared components, static assets (`MainLayout`/`AboutCard`/`MetadataLinks`, `site.css`/`site.js`, LibMan normalize.css) | ✅ done (build 0 errors, 184/184 unit + 72/72 integration tests) |
 | Task11 — Home page + SSO endpoint (`Home.razor` static SSR + `AssertionForm` island, `HomeEndpoints` POST, `HomePageModelFactory`, tenant `UserList`) | ✅ done (build 0 errors, 194/194 unit + 88/88 integration tests) |
-| Task12 … Task16 | ⏳ pending |
+| Task12 — Logout flow (`Logout.razor` static SSR + `InitiateLogoutForm`/`RespondToLogoutPanel`/`ReceivedLogoutResponsePanel`, `LogoutEndpoints` POST emit) | ✅ done (build 0 errors, 197/197 unit + 108/108 integration tests) |
+| Task13 … Task16 | ⏳ pending |
 
 `new/` is scaffolded and green: `new/StubIdp.slnx` with the Blazor Web App and both test
 projects. Known carry-over items from Task01:

@@ -48,6 +48,9 @@ app.MapCurrentConfigurationEndpoints();
 app.MapArtifactResolveEndpoints();
 // SSO protocol POST endpoints (Task11): no antiforgery metadata — external SPs POST directly.
 app.MapHomeEndpoints();
+// Logout protocol POST endpoints (Task12): no antiforgery metadata — the static forms and
+// external SPs POST directly.
+app.MapLogoutEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

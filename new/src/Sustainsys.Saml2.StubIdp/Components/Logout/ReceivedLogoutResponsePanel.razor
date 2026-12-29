@@ -1,0 +1,48 @@
+@inject StubIdpUrlResolver Resolver
+
+@*
+    Port of legacy/Sustainsys.Saml2.StubIdp/Views/Logout/ReceivedLogoutResponse.cshtml (Task12).
+    Shows the received LogoutResponse XML (Razor-encoded) and its status, plus the "Logout
+    again" link rooted at the resolver's root path (legacy Html.ActionLink("Logout again",
+    "Index")).
+*@
+
+<div class="col-lg-8 card">
+    <h2>Received Single Logout Response</h2>
+    <div class="contents">
+        <div class="form-group row">
+            <label class="col-form-label col-md-4">Response XML</label>
+            <div class="col-md-8">
+                <pre class="xml">@Model.ResponseXml</pre>
+            </div>
+        </div>
+        <div class="form-group row">
+            <label class="col-form-label col-md-4">Response Status</label>
+            <div class="col-md-8">
+                @Model.Status
+            </div>
+        </div>
+        <p>
+            <a href="@LogoutAgainUrl">Logout again</a>
+        </p>
+    </div>
+</div>
+
+@code {
+    /// <summary>
+    /// The received-logout-response model backing the panel (status and XML).
+    /// </summary>
+    [Parameter, EditorRequired]
+    public ResponseModel Model { get; set; } = default!;
+
+    /// <summary>
+    /// The root path of the current request (including the tenant GUID segment on named-IdP
+    /// routes), used to root the "Logout again" link.
+    /// </summary>
+    private string RootPath => Resolver.RootUrl.PathAndQuery;
+
+    /// <summary>
+    /// The "Logout again" link (legacy <c>Html.ActionLink("Logout again", "Index")</c>).
+    /// </summary>
+    private string LogoutAgainUrl => RootPath + "Logout";
+}

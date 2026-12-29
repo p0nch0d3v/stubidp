@@ -1,0 +1,56 @@
+@inject StubIdpUrlResolver Resolver
+
+@*
+    Port of legacy/Sustainsys.Saml2.StubIdp/Views/Logout/InitiateLogout.cshtml (Task12).
+    A static form that native-POSTs to the minimal-API Logout/InitiateLogout endpoint (no
+    antiforgery — hard rule 4, the endpoint is an external-SP protocol emitter). The legacy
+    Html.BeginForm action path is rooted at the resolver's root path so the tenant GUID
+    segment is preserved on named-IdP routes.
+*@
+
+<div class="col-lg-8 card">
+    <h2>Initiate Single Logout</h2>
+    <div class="contents">
+        <p>Initiate a single logout request to a Service Provider.</p>
+        <form method="post" action="@InitiateLogoutUrl">
+            <div class="form-group row">
+                <label class="col-form-label col-md-4" for="NameId">Subject NameID</label>
+                <div class="col-md-8">
+                    <input type="text" class="form-control" id="NameId" name="NameId" value="@Model.NameId" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <label class="col-form-label col-md-4" for="SessionIndex">Session index</label>
+                <div class="col-md-8">
+                    <input type="text" class="form-control" id="SessionIndex" name="SessionIndex" value="@Model.SessionIndex" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <label class="col-form-label col-md-4" for="DestinationUrl">SP Single Logout Url</label>
+                <div class="col-md-8">
+                    <input type="text" class="form-control" id="DestinationUrl" name="DestinationUrl" value="@Model.DestinationUrl" />
+                </div>
+            </div>
+            <button class="btn btn-primary" id="submit">Log out</button>
+        </form>
+    </div>
+</div>
+
+@code {
+    /// <summary>
+    /// The initiate-logout form model backing the form.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public InitiateLogoutModel Model { get; set; } = default!;
+
+    /// <summary>
+    /// The root path of the current request (including the tenant GUID segment on named-IdP
+    /// routes), used to root the form action.
+    /// </summary>
+    private string RootPath => Resolver.RootUrl.PathAndQuery;
+
+    /// <summary>
+    /// The form action (legacy <c>Html.BeginForm("InitiateLogout", "Logout")</c>).
+    /// </summary>
+    private string InitiateLogoutUrl => RootPath + "Logout/InitiateLogout";
+}

@@ -1,0 +1,141 @@
+@page "/Logout"
+@page "/{idpId:guid}/Logout"
+@layout MainLayout
+@using Sustainsys.Saml2
+@using Sustainsys.Saml2.Saml2P
+@using Sustainsys.Saml2.StubIdp.Components.Logout
+@using Sustainsys.Saml2.StubIdp.Saml
+@using Sustainsys.Saml2.WebSso
+
+@*
+    Port of legacy/Sustainsys.Saml2.StubIdp/Controllers/LogoutController.cs Index action and
+    the three Views/Logout/*.cshtml views (Task12). The page is static SSR: it unbinds the
+    incoming LogoutRequest/LogoutResponse (redirect or POST binding) and selects one of three
+    child components; with no SAML message it shows the initiate-logout form pre-filled from
+    the query string (legacy TryUpdateModel). An unknown message throws InvalidOperationException
+    (legacy parity → HTTP 500). The protocol POST emissions live in Endpoints/LogoutEndpoints.cs.
+*@
+
+<SectionContent SectionName="page-heading">
+    <div class="page-heading">Single Logout</div>
+</SectionContent>
+
+<div class="container">
+    @if (State == LogoutState.Initiate)
+    {
+        <InitiateLogoutForm Model="@(InitiateModel!)" />
+    }
+    else if (State == LogoutState.Respond)
+    {
+        <RespondToLogoutPanel Model="@(RespondModel!)" />
+    }
+    else
+    {
+        <ReceivedLogoutResponsePanel Model="@(ReceivedModel!)" />
+    }
+    <AboutCard />
+</div>
+
+@code {
+    private enum LogoutState
+    {
+        Initiate,
+        Respond,
+        Received,
+    }
+
+    /// <summary>
+    /// The tenant GUID of the named-IdP route, or <see langword="null"/> on the default route.
+    /// Declared so the router can bind the <c>{idpId:guid}</c> route value; the URL resolver
+    /// reflects the tenant segment into generated URLs from the request path.
+    /// </summary>
+    [Parameter]
+    public Guid? IdpId { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private LogoutState State { get; set; }
+
+    private InitiateLogoutModel? InitiateModel { get; set; }
+
+    private RespondToLogoutRequestModel? RespondModel { get; set; }
+
+    private ResponseModel? ReceivedModel { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        if (HttpContext is null)
+        {
+            throw new InvalidOperationException(
+                "Logout is a static-SSR page and requires a cascaded HttpContext.");
+        }
+
+        // includeForm reads a POST-binding message form; a GET (redirect binding) carries the
+        // message in the query string, which ToHttpRequestDataAsync captures via the URL.
+        var requestData = await HttpContext.ToHttpRequestDataAsync(
+            includeForm: true, HttpContext.RequestAborted);
+
+        var binding = Saml2Binding.Get(requestData);
+        if (binding is not null)
+        {
+            var unbindResult = binding.Unbind(requestData, null);
+            switch (unbindResult.Data.LocalName)
+            {
+                case "LogoutRequest":
+                    var logoutRequest = Saml2LogoutRequest.FromXml(unbindResult.Data);
+                    RespondModel = new RespondToLogoutRequestModel
+                    {
+                        LogoutRequestXml = unbindResult.Data.PrettyPrint(),
+                        InResponseTo = logoutRequest.Id.Value,
+                        DestinationUrl = new Uri(new Uri(logoutRequest.Issuer!.Id + "/"), "Logout"),
+                        // Legacy order: query string first, then form. System.Web's Request.Form
+                        // returns an empty collection on a GET; ASP.NET Core's Request.Form throws
+                        // without a form content type, so the form is only read when present.
+                        RelayState = HttpContext.Request.Query["RelayState"].FirstOrDefault()
+                            ?? (HttpContext.Request.HasFormContentType
+                                ? HttpContext.Request.Form["RelayState"].FirstOrDefault()
+                                : null),
+                    };
+                    State = LogoutState.Respond;
+                    return;
+
+                case "LogoutResponse":
+                    ReceivedModel = new ResponseModel
+                    {
+                        Status = unbindResult.Data["Status", Saml2Namespaces.Saml2PName]!
+                            ["StatusCode", Saml2Namespaces.Saml2PName]!
+                            .GetAttribute("Value"),
+                        ResponseXml = unbindResult.Data.PrettyPrint(),
+                    };
+                    State = LogoutState.Received;
+                    return;
+
+                default:
+                    // Legacy parity: the controller threw for any other message, which MVC
+                    // surfaced as HTTP 500.
+                    throw new InvalidOperationException();
+            }
+        }
+
+        // No SAML message: the initiate-logout form, pre-filled from the query string when any
+        // is present (legacy TryUpdateModel over Request.QueryString).
+        var model = new InitiateLogoutModel();
+        if (HttpContext.Request.Query.Count > 0)
+        {
+            model.NameId = HttpContext.Request.Query["NameId"].FirstOrDefault() ?? model.NameId;
+            model.SessionIndex = HttpContext.Request.Query["SessionIndex"].FirstOrDefault() ?? model.SessionIndex;
+            if (Uri.TryCreate(
+                    HttpContext.Request.Query["DestinationUrl"].FirstOrDefault(),
+                    UriKind.Absolute,
+                    out var destinationUrl))
+            {
+                model.DestinationUrl = destinationUrl;
+            }
+        }
+
+        InitiateModel = model;
+        State = LogoutState.Initiate;
+    }
+}

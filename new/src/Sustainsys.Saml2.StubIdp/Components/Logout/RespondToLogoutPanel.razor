@@ -1,0 +1,62 @@
+@inject StubIdpUrlResolver Resolver
+
+@*
+    Port of legacy/Sustainsys.Saml2.StubIdp/Views/Logout/RespondToLogout.cshtml (Task12).
+    Shows the received LogoutRequest XML (Razor-encoded) and a static form that native-POSTs
+    the InResponseTo/RelayState/destination to the minimal-API Logout/RespondToLogoutRequest
+    endpoint. The legacy Html.BeginForm action path is rooted at the resolver's root path so
+    the tenant GUID segment is preserved on named-IdP routes.
+*@
+
+<div class="col-lg-8 card">
+    <h2>Respond to Single Logout Request</h2>
+    <div class="contents">
+        <form method="post" action="@RespondToLogoutUrl">
+            <div class="form-group row">
+                <label class="col-form-label col-md-4">Received LogoutRequest</label>
+                <div class="col-md-8">
+                    <pre class="xml">@Model.LogoutRequestXml</pre>
+                </div>
+            </div>
+            <div class="form-group row">
+                <label class="col-form-label col-md-4" for="InResponseTo">InResponseTo</label>
+                <div class="col-md-8">
+                    <input type="text" class="form-control" id="InResponseTo" name="InResponseTo" value="@Model.InResponseTo" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <label class="col-form-label col-md-4" for="RelayState">Relay State</label>
+                <div class="col-md-8">
+                    <input type="text" class="form-control" id="RelayState" name="RelayState" value="@Model.RelayState" />
+                </div>
+            </div>
+            <div class="form-group row">
+                <label class="col-form-label col-md-4" for="DestinationUrl">SP Single Logout Url</label>
+                <div class="col-md-8">
+                    <input type="text" class="form-control" id="DestinationUrl" name="DestinationUrl" value="@Model.DestinationUrl" />
+                </div>
+            </div>
+            <button class="btn btn-primary" id="submit">Logout</button>
+        </form>
+    </div>
+</div>
+
+@code {
+    /// <summary>
+    /// The respond-to-logout model backing the form (received request XML, InResponseTo,
+    /// RelayState and destination).
+    /// </summary>
+    [Parameter, EditorRequired]
+    public RespondToLogoutRequestModel Model { get; set; } = default!;
+
+    /// <summary>
+    /// The root path of the current request (including the tenant GUID segment on named-IdP
+    /// routes), used to root the form action.
+    /// </summary>
+    private string RootPath => Resolver.RootUrl.PathAndQuery;
+
+    /// <summary>
+    /// The form action (legacy <c>Html.BeginForm("RespondToLogoutRequest", "Logout")</c>).
+    /// </summary>
+    private string RespondToLogoutUrl => RootPath + "Logout/RespondToLogoutRequest";
+}

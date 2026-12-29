@@ -155,7 +155,7 @@ the legacy public URL `/Content/IdpConfigurationSchema.json` is preserved.
 
 ## 3. Task List (sequential)
 
-**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ · Task09 ✅ · Task10 ✅ · Task11 ✅ completed · Task12 … Task16 ⏳ pending. A task is done only when
+**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ · Task09 ✅ · Task10 ✅ · Task11 ✅ · Task12 ✅ completed · Task13 … Task16 ⏳ pending. A task is done only when
 its own test phase passes (`dotnet test new/StubIdp.slnx`).
 
 ### Task01 — Scaffold solution, projects, and test skeleton ✅
@@ -445,6 +445,17 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
   redirect-binding `LogoutRequest` → respond view contains InResponseTo; POST InitiateLogout →
   302 `Location` contains `SAMLRequest`; POST RespondToLogoutRequest → 302 contains
   `SAMLResponse` + `RelayState`; LogoutResponse receive → 200 status shown.
+- **Status:** ✅ done — build 0 errors, **197/197 unit + 108/108 integration** tests green
+  (3 new bUnit + 20 new integration). `Components/Pages/Logout.razor` (static SSR, both
+  routes) branches to one of three `Components/Logout/*.razor` panels via a `LogoutState` enum;
+  `Endpoints/LogoutEndpoints.cs` maps the POST-binding receive routes (`POST /Logout`,
+  `Order = -1`, re-rendering the page) and the four emission POST routes (named-IdP first, no
+  antiforgery) and returns `CommandResult.ToResult()` over HTTP Redirect. Unknown message XML throws
+  `InvalidOperationException` → 500 (legacy `default:` throw). Two notable facts recorded in the
+  task file: the `IdpId` route parameter must be declared on the page (the router otherwise
+  throws "does not have a property matching the name 'idpId'", same as Task11's `Home.razor`),
+  and the panels are plain static `<form method="post">` emits (not `EditForm`) so they
+  native-POST to the protocol endpoints without a circuit.
 - 📄 `Task12_LogoutFlow.md`
 
 ### Task13 — Discovery Service
@@ -571,7 +582,8 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
    - ✅ **Task09** — ArtifactResolve SOAP endpoint; 235 tests green.
    - ✅ **Task10** — Layout, shared components, and static assets; 256 tests green.
     - ✅ **Task11** — Home page + SSO protocol endpoint; 282 tests green.
-    - ⏭ **Task12 is next** — Logout flow (receive + initiate + respond).
-    - ⏳ Task12 … Task16.
+    - ✅ **Task12** — Logout flow (receive + initiate + respond); 305 tests green.
+    - ⏭ **Task13 is next** — Discovery Service.
+    - ⏳ Task13 … Task16.
 5. When a task is finished, record its outcome in the task file (status + as-built notes +
    carry-over items), tick it off in §3, and move the "next" marker above.
