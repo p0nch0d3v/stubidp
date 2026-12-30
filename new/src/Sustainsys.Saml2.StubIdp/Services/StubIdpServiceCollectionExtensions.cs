@@ -10,9 +10,11 @@ public static class StubIdpServiceCollectionExtensions
     /// <see cref="CertificateService"/> (singleton, owns the signing certificates),
     /// <see cref="StubIdpUrlResolver"/> (scoped, requires an active request),
     /// <see cref="MetadataService"/> (scoped, builds the metadata descriptors),
-    /// <see cref="ArtifactResponseBuilder"/> (singleton, builds ArtifactResponse envelopes) and
-    /// <see cref="ITenantConfigurationStore"/> (singleton), plus the
-    /// <see cref="IHttpContextAccessor"/> the URL resolver depends on.
+    /// <see cref="ArtifactResponseBuilder"/> (singleton, builds ArtifactResponse envelopes),
+    /// <see cref="ITenantConfigurationStore"/> (singleton) and
+    /// <see cref="TenantConfigurationValidator"/> (singleton, validates tenant JSON against the
+    /// configuration schema), plus the <see cref="IHttpContextAccessor"/> the URL resolver
+    /// depends on.
     /// </summary>
     /// <param name="services">The service collection to add the services to.</param>
     /// <returns>The same <paramref name="services"/> instance, to allow chaining.</returns>
@@ -28,6 +30,7 @@ public static class StubIdpServiceCollectionExtensions
         services.AddScoped<MetadataService>();
         services.AddSingleton<ArtifactResponseBuilder>();
         services.AddSingleton<ITenantConfigurationStore, TenantConfigurationStore>();
+        services.AddSingleton<TenantConfigurationValidator>();
 
         return services;
     }

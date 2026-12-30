@@ -1,0 +1,101 @@
+@using Sustainsys.Saml2.StubIdp.Models
+@inject ITenantConfigurationStore Store
+@inject TenantConfigurationValidator Validator
+@inject ILogger<ManageTenantForm> Logger
+
+@*
+    The interactive island of the Manage page (Task14): the port of the legacy
+    Views/Manage/Index.cshtml form plus the POST block of ManageController.Index. The parent
+    ManageTenant page renders this island with @rendermode="InteractiveServer"; the page itself
+    stays static SSR so that the entity-id/manage links and the MetadataLinks partial can keep
+    resolving through the scoped StubIdpUrlResolver (same split as Home/AssertionForm, Task11).
+    The EditForm replaces MVC's Html.BeginForm/TextAreaFor and the Newtonsoft/JSchema parse +
+    validate + write block is replaced by TenantConfigurationValidator + ITenantConfigurationStore.
+*@
+
+<EditForm EditContext="editContext" OnValidSubmit="SubmitAsync">
+    <DataAnnotationsValidator />
+    <div class="form-group">
+        <InputTextArea @bind-Value="model.JsonData" class="form-control" rows="30" />
+        <ValidationMessage For="() => model.JsonData" />
+    </div>
+    <button type="submit" class="btn btn-primary" id="submit">Submit</button>
+</EditForm>
+
+@if (confirmation is not null)
+{
+    <div class="alert alert-success" role="alert">@confirmation</div>
+}
+
+@if (submitError is not null)
+{
+    <div class="alert alert-danger" role="alert">@submitError</div>
+}
+
+@code {
+    /// <summary>
+    /// The tenant GUID the edited configuration is saved under.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public Guid IdpId { get; set; }
+
+    /// <summary>
+    /// The JSON to display in the editor on first render: the tenant's existing configuration
+    /// file content, or the template built from <c>default.json</c> for a new tenant.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string InitialJson { get; set; } = string.Empty;
+
+    private ManageIdpModel model = new();
+    private EditContext editContext = default!;
+    private string? confirmation;
+    private string? submitError;
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        model.JsonData = InitialJson;
+        editContext = new EditContext(model);
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (IdpId == Store.DefaultTenantId)
+        {
+            Logger.LogWarning("Rejected an edit of the default tenant {TenantId}.", IdpId);
+            return;
+        }
+
+        var result = Validator.Validate(model.JsonData ?? string.Empty);
+        if (!result.IsValid)
+        {
+            var messages = new ValidationMessageStore(editContext);
+            messages.Add(new FieldIdentifier(model, nameof(ManageIdpModel.JsonData)), result.ErrorMessage!);
+            editContext.NotifyValidationStateChanged();
+
+            var outcome = result.ErrorMessage == TenantConfigurationValidator.InvalidJsonMessage
+                ? "syntax"
+                : "schema";
+            Logger.LogWarning(
+                "Tenant {TenantId} configuration failed validation ({ValidationOutcome}).",
+                IdpId,
+                outcome);
+            return;
+        }
+
+        try
+        {
+            var saved = await Store.SaveAsync(IdpId, result.NormalizedJson);
+            model.JsonData = saved.JsonData;
+            confirmation = "Configuration saved.";
+            submitError = null;
+            Logger.LogInformation("Saved configuration for tenant {TenantId} from the manage page.", IdpId);
+        }
+        catch (Exception ex)
+        {
+            confirmation = null;
+            submitError = "Failed to save configuration.";
+            Logger.LogError(ex, "Failed to save configuration for tenant {TenantId}.", IdpId);
+        }
+    }
+}

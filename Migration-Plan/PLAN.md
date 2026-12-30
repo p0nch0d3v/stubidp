@@ -155,7 +155,7 @@ the legacy public URL `/Content/IdpConfigurationSchema.json` is preserved.
 
 ## 3. Task List (sequential)
 
-**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ · Task09 ✅ · Task10 ✅ · Task11 ✅ · Task12 ✅ · Task13 ✅ completed · Task14 … Task16 ⏳ pending. A task is done only when
+**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ · Task09 ✅ · Task10 ✅ · Task11 ✅ · Task12 ✅ · Task13 ✅ · Task14 ✅ completed · Task15 … Task16 ⏳ pending. A task is done only when
 its own test phase passes (`dotnet test new/StubIdp.slnx`).
 
 ### Task01 — Scaffold solution, projects, and test skeleton ✅
@@ -506,6 +506,19 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
   template shown for new tenant, error on invalid JSON/schema, default-GUID rejection, successful
   save calls store; integration — GET 200 contains JSON; saved tenant observable via
   `/{idpId}/Manage/CurrentConfiguration` with new ETag.
+- **Status:** ✅ done — build 0 errors, **230/230 unit + 128/128 integration** tests green
+  (16 new unit + 6 new bUnit + 5 new integration). `Services/TenantConfigurationValidator.cs`
+  (+ `TenantConfigurationValidationResult`) replaces the Newtonsoft parse + JSchema validation,
+  `Components/Pages/ManageTenant.razor` (static SSR) hosts the interactive
+  `Components/Shared/ManageTenantForm.razor` island (`InteractiveServer`), and the validator is
+  registered as a singleton. Notable as-built decisions: the page is static-SSR +
+  interactive-island (not top-level `@rendermode`) so the entity/manage links and
+  `MetadataLinks` keep resolving through the scoped `StubIdpUrlResolver` (Task10/11 split);
+  `/Manage?idpId=` now saves to the query GUID (the legacy form action lost it — required by
+  the task); a missing tenant GUID renders an actionable state instead of the legacy unsafe
+  `Guid.Empty` write; and JsonSchema.Net compiles against an isolated `SchemaRegistry` (the
+  global one throws "Overwriting registered schemas" on reload). Carry-overs for Tasks 15/16
+  recorded in the task file.
 - 📄 `Task14_ManageTenantPage.md`
 
 ### Task15 — Route-compatibility matrix & SAML round-trip verification
@@ -597,7 +610,8 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
     - ✅ **Task11** — Home page + SSO protocol endpoint; 282 tests green.
     - ✅ **Task12** — Logout flow (receive + initiate + respond); 305 tests green.
     - ✅ **Task13** — Discovery Service (form + passive/POST redirects, raw Location composition); 337 tests green.
-    - ⏭ **Task14 is next** — Manage tenant page (Interactive Server).
-    - ⏳ Task14 … Task16.
+    - ✅ **Task14** — Manage tenant page (Interactive Server island + validator + store save); 358 tests green.
+    - ⏭ **Task15 is next** — Route-compatibility matrix & SAML round-trip verification.
+    - ⏳ Task15 … Task16.
 5. When a task is finished, record its outcome in the task file (status + as-built notes +
    carry-over items), tick it off in §3, and move the "next" marker above.

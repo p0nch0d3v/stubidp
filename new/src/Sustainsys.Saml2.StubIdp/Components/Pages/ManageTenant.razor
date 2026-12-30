@@ -1,0 +1,172 @@
+@page "/Manage"
+@page "/{idpId:guid}/Manage"
+@layout MainLayout
+@using Sustainsys.Saml2.StubIdp.Models
+@inject ITenantConfigurationStore Store
+@inject StubIdpUrlResolver Resolver
+
+@*
+    Port of legacy/Sustainsys.Saml2.StubIdp/Views/Manage/Index.cshtml and the GET flow of
+    ManageController.Index (Task14). The page is static SSR: it resolves the tenant from the
+    named-IdP route segment or the legacy ?idpId= query string, loads the tenant JSON (or
+    builds a template from default.json for a new tenant), and renders the interactive editor
+    island (InteractiveServer) plus the "About Idp Tenants" column. The island owns the
+    EditForm/submit/save path (the legacy POST block); the entity-id/manage links and the
+    MetadataLinks partial stay in this static-SSR page because they resolve through the scoped
+    StubIdpUrlResolver (Task10/11 split). When no tenant GUID is supplied an actionable
+    validation state is shown instead of an unsafe default write (the legacy controller would
+    have written to the empty GUID's file).
+*@
+
+<SectionContent SectionName="page-heading">
+    <div class="page-heading">Manage Idp Tenant</div>
+</SectionContent>
+
+@if (State == ManageState.NoTenant)
+{
+    <div class="container">
+        <div class="col-lg-7 card">
+            <h2>Idp Tenant Config</h2>
+            <div class="contents">
+                <p>
+                    No tenant selected. Open the bookmark of an existing tenant, or create a new
+                    tenant to configure it.
+                </p>
+                <p><a href="@NewTenantUrl">Create a new IDP tenant</a></p>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="container">
+        <div class="col-lg-7 card">
+            <h2>Idp Tenant Config</h2>
+            <div class="contents">
+                <ManageTenantForm @rendermode="InteractiveServer"
+                                  IdpId="@(EffectiveIdpId!.Value)"
+                                  InitialJson="@initialJson" />
+            </div>
+
+        </div>
+
+        <div class="col-lg-5 card">
+            <h2>About Idp Tenants</h2>
+            <div class="contents">
+                <p></p>
+                <p>
+                    We have created a unique IDP tenant for you with entityId
+                    <a href="@MetadataUrl">@MetadataUrl</a>.
+                </p>
+                <p>
+                    Bookmark <a href="@ManageUrl">@ManageUrl</a> to be
+                    able to manage your IDP tenant in the future. On your IDP you can set a custom
+                    description, a custom ACS and a custom user list. This is done by entering
+                    a JSON document to the left.
+                </p>
+                <div class="panel panel-danger">
+                    <div class="panel-heading">
+                        No personal identifiable information
+                    </div>
+                    <div class="panel-body">
+                        By law (EU GDPR) you are not allowed to store any personal identiable
+                        information of any real persons.
+                    </div>
+                </div>
+
+                <p>
+                    The configuration for your IDP tenant must be conforming to the JSON schema
+                    <a href="@SchemaUrl">IdpConfigurationSchema.json</a>
+                    The first time you visit this page a template document will be displayed.
+                </p>
+                <p>
+                    Your IDP tenant id will not be published. As long as you don't expose your
+                    entity id anywhere probably no one will find your IDP. However there is no
+                    further security preventing anyone (including server admins) from reading
+                    and modifying your IDP data. Don't expose sensitive data.
+                </p>
+
+                <MetadataLinks />
+
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private enum ManageState
+    {
+        NoTenant,
+        Loaded,
+    }
+
+    private readonly Guid newTenantId = Guid.NewGuid();
+
+    /// <summary>
+    /// The tenant GUID of the named-IdP route, or <see langword="null"/> on the default route.
+    /// Declared so the router can bind the <c>{idpId:guid}</c> route value.
+    /// </summary>
+    [Parameter]
+    public Guid? IdpId { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private ManageState State { get; set; }
+
+    private Guid? EffectiveIdpId { get; set; }
+
+    private string initialJson = string.Empty;
+
+    private string MetadataUrl => Resolver.MetadataUrl.ToString();
+
+    private string ManageUrl => Resolver.ManageUrl.ToString();
+
+    private string SchemaUrl =>
+        (HttpContext?.Request.PathBase.Value ?? string.Empty) + "/Content/IdpConfigurationSchema.json";
+
+    private string NewTenantUrl => $"/{newTenantId:D}/Manage";
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        if (HttpContext is null)
+        {
+            throw new InvalidOperationException(
+                "ManageTenant is a static-SSR page and requires a cascaded HttpContext.");
+        }
+
+        EffectiveIdpId = ResolveTenantId();
+        if (EffectiveIdpId is null)
+        {
+            State = ManageState.NoTenant;
+            return;
+        }
+
+        var configuration = await Store.GetConfigurationAsync(EffectiveIdpId.Value, HttpContext.RequestAborted);
+        if (configuration is not null)
+        {
+            initialJson = configuration.JsonData;
+        }
+        else
+        {
+            var defaultConfiguration = await Store.GetConfigurationAsync(Store.DefaultTenantId, HttpContext.RequestAborted);
+            initialJson = TenantConfigurationValidator.BuildTemplate(defaultConfiguration?.JsonData ?? "{}");
+        }
+
+        State = ManageState.Loaded;
+    }
+
+    private Guid? ResolveTenantId()
+    {
+        if (IdpId is Guid idpId)
+        {
+            return idpId;
+        }
+
+        var queryValue = HttpContext!.Request.Query["idpId"].FirstOrDefault();
+        return queryValue is not null && Guid.TryParse(queryValue, out var queryId)
+            ? queryId
+            : null;
+    }
+}
