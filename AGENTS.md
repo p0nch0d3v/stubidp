@@ -36,7 +36,8 @@ done only when its test phase passes.
 | Task12 — Logout flow (`Logout.razor` static SSR + `InitiateLogoutForm`/`RespondToLogoutPanel`/`ReceivedLogoutResponsePanel`, `LogoutEndpoints` POST emit) | ✅ done (build 0 errors, 197/197 unit + 108/108 integration tests) |
 | Task13 — Discovery Service (`DiscoveryService.razor` static SSR form + `DiscoveryServiceModelFactory` MVC-parity binding, `DiscoveryServiceEndpoints` passive-GET/POST raw-string redirects) | ✅ done (build 0 errors, 214/214 unit + 123/123 integration tests) |
 | Task14 — Manage tenant page (`ManageTenant.razor` static SSR + `ManageTenantForm` InteractiveServer island, `TenantConfigurationValidator` + JsonSchema.Net, save via `ITenantConfigurationStore`) | ✅ done (build 0 errors, 230/230 unit + 128/128 integration tests) |
-| Task15 … Task16 | ⏳ pending |
+| Task15 — Route compatibility matrix & SAML E2E | ✅ done (build 0 errors, 230/230 unit + 174/174 integration tests) |
+| Task16 — Final cleanup, docs, and release readiness | ⏳ pending |
 
 `new/` is scaffolded and green: `new/StubIdp.slnx` with the Blazor Web App and both test
 projects. Known carry-over items from Task01:

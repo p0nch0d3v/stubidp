@@ -17,8 +17,8 @@ application as a **.NET 10 Blazor Web App**, executed task-by-task from the spec
 |---|---|
 | `legacy/` | ✅ Forked and frozen as read-only reference (do not modify) |
 | `Migration-Plan/` | ✅ Complete — `PLAN.md` + `Task01` … `Task16`, each with its own test phase |
-| `new/` | 🚧 Target solution — under migration; builds and tests green (358 tests) |
-| Task progress | ✅ `Task01`–`Task14` (scaffold → manage tenant page) · ⏭ `Task15` (Route compatibility & E2E) is next · ⏳ `Task15`–`Task16` |
+| `new/` | 🚧 Target solution — under migration; builds and tests green (404 tests) |
+| Task progress | ✅ `Task01`–`Task15` (scaffold → route compatibility & E2E) · ⏳ `Task16` (final cleanup & docs) |
 
 Tasks run sequentially (`Task01` → `Task16`); a task is done only when its test phase passes
 (`dotnet test new/StubIdp.slnx`).
@@ -84,7 +84,7 @@ Key decisions:
 | 04 | ✅SAML protocol bridges | 12 | ✅ Logout flow |
 | 05 | ✅Models port | 13 | ✅ DiscoveryService |
 | 06 | ✅Metadata / federation endpoints | 14 | ✅Manage tenant page |
-| 07 | ✅Certificate endpoint | 15 | Route compatibility & E2E |
+| 07 | ✅Certificate endpoint | 15 | ✅Route compatibility & E2E |
 | 08 | ✅CurrentConfiguration endpoint | 16 | Final cleanup & docs |
 
 ## Development

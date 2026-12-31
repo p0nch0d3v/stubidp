@@ -155,7 +155,7 @@ the legacy public URL `/Content/IdpConfigurationSchema.json` is preserved.
 
 ## 3. Task List (sequential)
 
-**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ · Task09 ✅ · Task10 ✅ · Task11 ✅ · Task12 ✅ · Task13 ✅ · Task14 ✅ completed · Task15 … Task16 ⏳ pending. A task is done only when
+**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ · Task09 ✅ · Task10 ✅ · Task11 ✅ · Task12 ✅ · Task13 ✅ · Task14 ✅ completed · Task15 ✅ · Task16 ⏳ pending. A task is done only when
 its own test phase passes (`dotnet test new/StubIdp.slnx`).
 
 ### Task01 — Scaffold solution, projects, and test skeleton ✅
@@ -611,7 +611,7 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
     - ✅ **Task12** — Logout flow (receive + initiate + respond); 305 tests green.
     - ✅ **Task13** — Discovery Service (form + passive/POST redirects, raw Location composition); 337 tests green.
     - ✅ **Task14** — Manage tenant page (Interactive Server island + validator + store save); 358 tests green.
-    - ⏭ **Task15 is next** — Route-compatibility matrix & SAML round-trip verification.
-    - ⏳ Task15 … Task16.
+    - ✅ **Task15** — Route-compatibility matrix & SAML round-trip verification; 404 tests green.
+    - ⏳ Task16 — Final cleanup & docs.
 5. When a task is finished, record its outcome in the task file (status + as-built notes +
    carry-over items), tick it off in §3, and move the "next" marker above.

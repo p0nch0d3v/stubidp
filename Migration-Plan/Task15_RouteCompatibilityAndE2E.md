@@ -58,3 +58,42 @@ using var response = await client.GetAsync($"/{tenantId:D}/Metadata");
 Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 Assert.Equal("application/samlmetadata+xml", response.Content.Headers.ContentType!.MediaType);
 ```
+
+## Status
+
+✅ done — build 0 errors, 230/230 unit + 174/174 integration tests green (404 total).
+
+The compatibility matrix (`LegacyRouteMatrixTests`) enumerates every legacy public route in both
+shapes (`/` and `/{idpId:guid}`): `/`, `/Logout`, `/DiscoveryService`, `/Metadata`,
+`/Metadata/BrowserFriendly`, `/Federation`, `/Federation/BrowserFriendly`, `/Certificate`,
+`/Manage/CurrentConfiguration`, `/Manage` (+ `?idpId=`), `/{guid}` variants, and POST
+`/ArtifactResolve`. Each asserts the exact legacy media type per route (per PLAN.md §1.2/§1.4,
+not one blanket type) plus the required Location/header semantics, and confirms the
+`{idpId:guid}` constraint keeps non-GUID segments from reaching any handler.
+
+The end-to-end suite (`SsoRoundTripTests`) covers: Redirect-binding AuthnRequest → GET `/`
+prefilled form → submit → decoded/inflated SAMLResponse → XML-signature verification against
+the `/Certificate` download (exercising both default and named-GUID certificate routes);
+`InResponseTo`, issuer (`saml:Issuer` namespace), NameId, audience, and ACS assertions; plus
+an artifact round trip through Task09's ArtifactResolve endpoint with the static
+`PendingMessages` dictionary cleared in `finally`.
+
+## As-built notes
+
+- Redirect-binding responses carry the signature in the query (`SigAlg`/`Signature`), not as
+  an enveloped XML signature, so `VerifyResponseXmlSignature` (enveloped XML) only runs for
+  the HTTP POST binding; `AssertRedirectBindingSignature` covers Redirect.
+- The response's `<Issuer>` lives in the SAML assertion namespace (`urn:oasis...:assertion`),
+  not the protocol namespace — `root.Element(Saml2 + "Issuer")`.
+- POST to an unmatched non-GUID route is rejected by Blazor's antiforgery middleware with
+  400 before routing completes (GET gives 404); both confirm the handler is never reached,
+  which is what the `{idpId:guid}` constraint requires — the matrix asserts a client error
+  (4xx), not specifically 404.
+- The ArtifactResolve route is built as `route.TrimEnd('/') + "/ArtifactResolve"` so the
+  default route (`/`) doesn't double-slash into `//ArtifactResolve`.
+
+## Carry-over items (to Task16)
+
+- None for production code. Task16 remains: final cleanup, docs, and release readiness
+  (transitive NU1903/NU1904 advisories documented, libman restore wired into build, README
+  for `new/`, `.gitignore` decisions).
