@@ -155,7 +155,7 @@ the legacy public URL `/Content/IdpConfigurationSchema.json` is preserved.
 
 ## 3. Task List (sequential)
 
-**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ · Task09 ✅ · Task10 ✅ · Task11 ✅ · Task12 ✅ · Task13 ✅ · Task14 ✅ completed · Task15 ✅ · Task16 ⏳ pending. A task is done only when
+**Progress:** Task01 ✅ · Task02 ✅ · Task03 ✅ · Task04 ✅ · Task05 ✅ · Task06 ✅ · Task07 ✅ · Task08 ✅ · Task09 ✅ · Task10 ✅ · Task11 ✅ · Task12 ✅ · Task13 ✅ · Task14 ✅ completed · Task15 ✅ · Task16 ✅ done. A task is done only when
 its own test phase passes (`dotnet test new/StubIdp.slnx`).
 
 ### Task01 — Scaffold solution, projects, and test skeleton ✅
@@ -596,7 +596,7 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
 2. ✅ Confirmed by the repository owner.
 3. ✅ `Task01_…md` … `Task16_…md` generated with full implementation steps, before/after code
    snippets, pinned packages, exact paths, and per-task test phases (unit + integration snippets).
-4. ⏳ Implementation, one task at a time in order, each gated on `dotnet test new/StubIdp.slnx`:
+4. ✅ Implementation, one task at a time in order, each gated on `dotnet test new/StubIdp.slnx`:
    - ✅ **Task01** — solution scaffolded, both smoke tests green.
    - ✅ **Task02** — configuration, options, and data files; 39 tests green.
    - ✅ **Task03** — core services: certificate, URL resolution, tenant store; 105 tests green.
@@ -612,6 +612,6 @@ its own test phase passes (`dotnet test new/StubIdp.slnx`).
     - ✅ **Task13** — Discovery Service (form + passive/POST redirects, raw Location composition); 337 tests green.
     - ✅ **Task14** — Manage tenant page (Interactive Server island + validator + store save); 358 tests green.
     - ✅ **Task15** — Route-compatibility matrix & SAML round-trip verification; 404 tests green.
-    - ⏳ Task16 — Final cleanup & docs.
+    - ✅ Task16 — Final cleanup & docs.
 5. When a task is finished, record its outcome in the task file (status + as-built notes +
    carry-over items), tick it off in §3, and move the "next" marker above.

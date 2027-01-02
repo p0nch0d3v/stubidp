@@ -4,3 +4,17 @@ bin/
 obj
 obj/
 /obj
+
+# Local user-secrets id files, if present
+.user-secrets/
+
+# Local generated tenant JSON (created by the Manage tenant page); committed fixtures stay
+new/src/Sustainsys.Saml2.StubIdp/App_Data/*.json
+!new/src/Sustainsys.Saml2.StubIdp/App_Data/default.json
+!new/src/Sustainsys.Saml2.StubIdp/App_Data/2273dd5a-8e86-4abc-9078-236215f06c0e.json
+
+# Local signing certificates with real passwords are never committed; the bundled test
+# certificates (no password) are tracked and re-listed here with ! patterns for clarity
+new/src/Sustainsys.Saml2.StubIdp/App_Data/*.pfx
+!new/src/Sustainsys.Saml2.StubIdp/App_Data/Kentor.AuthServices.StubIdp.pfx
+!new/src/Sustainsys.Saml2.StubIdp/App_Data/stubidp.sustainsys.com.pfx
